@@ -21,6 +21,7 @@ const Account = lazy(() => import("@/pages/Account"));
 const SignIn = lazy(() => import("@/pages/SignIn"));
 const Register = lazy(() => import("@/pages/Register"));
 const Feedback = lazy(() => import("@/pages/Feedback"));
+const Privacy = lazy(() => import("@/pages/Privacy"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 const queryClient = new QueryClient({
@@ -62,6 +63,7 @@ const router = createBrowserRouter([
       { path: "/account", element: <Account /> },
       { path: "/sign-in", element: <SignIn /> },
       { path: "/feedback", element: <Feedback /> },
+      { path: "/privacy", element: <Privacy /> },
       { path: "/register", element: <Register /> },
       { path: "/login", element: <Navigate to="/sign-in" replace /> },
       { path: "*", element: <NotFound /> },
