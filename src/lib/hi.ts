@@ -90,4 +90,6 @@ export const hi: Record<string, string> = {
   "Google's AI could not be reached, so this answer is from the phone alone.": "गूगल के AI तक पहुंच नहीं हो पाई, इसलिए यह जवाब केवल फोन का है।",
   "Ask Google's AI as well": "गूगल के AI से भी पूछें",
   "Apple, grape, maize, chilli, potato and tomato leaves are checked on your phone. When the phone is not sure, or for other crops, the photo goes to Google's AI. Krishi Mitra does not store it.": "सेब, अंगूर, मक्का, मिर्च, आलू और टमाटर के पत्ते आपके फोन पर ही जांचे जाते हैं। फोन पक्का न हो या फसल दूसरी हो, तो फोटो गूगल के AI को जाती है। कृषि मित्र फोटो जमा नहीं करता।",
+  "AI search is not available right now. Use the official list for your state, linked above.": "AI खोज अभी उपलब्ध नहीं है। अपने राज्य की सरकारी सूची देखें, लिंक यहीं दिया है।",
+  "See all schemes on myScheme, the government's own list": "सभी योजनाएं सरकार की अपनी सूची myScheme पर देखें",
 };
