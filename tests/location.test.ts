@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_STATES, DISTRICTS, placeName } from "../src/data/indiaData";
-import { listedPlace, readPlace } from "../src/lib/location";
+import { listedPlace, nearestPlace, readPlace } from "../src/lib/location";
 
 const answer = (state: string, district: string, countryCode = "IN") => ({ countryCode, principalSubdivision: state, localityInfo: { administrative: [{ name: state, adminLevel: 4 }, { name: district, adminLevel: 5 }, { name: "Town", adminLevel: 6 }] } });
 
@@ -36,5 +36,9 @@ describe("live location", () => {
   it("refuses places outside India and empty answers", () => {
     expect(readPlace(answer("Bagmati", "Kathmandu", "NP"), 27.7, 85.3)).toBeNull();
     expect(readPlace({ countryCode: "IN" }, 20, 78)).toBeNull();
+  });
+  it("finds the nearest district without the geocoder, and nothing far from India", () => {
+    expect(nearestPlace(28.67, 77.45)).toMatchObject({ state: "Uttar Pradesh", district: "Ghaziabad" });
+    expect(nearestPlace(51.5, -0.1)).toBeNull();
   });
 });
