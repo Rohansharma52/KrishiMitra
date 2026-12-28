@@ -3,62 +3,65 @@
 @tailwind utilities;
 
 @layer base {
-  /* Mustard flower, indigo dye, field green, vermilion and canal water. */
+  /* Night field, mustard flower, young wheat, vermilion and canal water. */
   :root {
-    --paper: 244 247 240;
-    --surface: 255 255 255;
-    --sunk: 232 238 226;
-    --ink: 24 32 68;
-    --soft: 84 93 124;
-    --line: 208 217 201;
-    --sarson: 250 190 14;
-    --on-sarson: 24 32 68;
-    --neel: 38 52 128;
-    --on-neel: 255 255 255;
-    --khet: 33 112 55;
-    --laal: 184 41 34;
-    --paani: 32 108 186;
+    --paper: 242 246 238; --surface: 255 255 255; --sunk: 226 235 221;
+    --ink: 10 38 34; --soft: 76 98 90; --line: 206 219 202;
+    --sarson: 255 194 26; --on-sarson: 10 38 34;
+    --neel: 12 74 60; --on-neel: 255 255 255;
+    --khet: 22 116 62; --laal: 190 44 34; --paani: 16 104 168;
     color-scheme: light;
   }
   .dark {
-    --paper: 16 21 43;
-    --surface: 26 33 62;
-    --sunk: 35 43 77;
-    --ink: 238 241 250;
-    --soft: 172 181 209;
-    --line: 57 67 107;
-    --sarson: 244 184 20;
-    --neel: 160 176 255;
-    --on-neel: 16 21 43;
-    --khet: 117 205 137;
-    --laal: 255 139 128;
-    --paani: 118 186 255;
+    --paper: 7 26 25; --surface: 15 40 37; --sunk: 23 54 49;
+    --ink: 236 246 236; --soft: 160 188 174; --line: 36 70 62;
+    --neel: 142 222 164; --on-neel: 7 26 25;
+    --khet: 118 220 142; --laal: 255 142 126; --paani: 122 200 250;
     color-scheme: dark;
   }
   * { @apply border-line; }
+  html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
   body { @apply bg-paper font-sans text-base text-ink antialiased; }
   h1, h2, h3 { @apply font-display font-bold; text-wrap: balance; }
   h1 { @apply text-2xl; }
   h2 { @apply text-xl; }
   h3 { @apply text-lg; }
-  a, button, input, select, textarea, summary { @apply outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-neel; }
+  a, button, input, select, textarea, summary { @apply outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-sarson; }
   button:not(:disabled), summary, label:has(input) { cursor: pointer; }
+  ::selection { background: rgb(var(--sarson)); color: rgb(var(--on-sarson)); }
 }
 
 @layer components {
-  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded px-5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply bg-neel text-on-neel hover:bg-neel/90; }
+  .btn { @apply inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full px-6 font-semibold transition duration-150 active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50; padding-top: 0.28em; }
+  /* Anek sits high in its line. The padding centres the words, and icons move back. */
+  .btn > svg { translate: 0 -0.14em; }
+  .btn-primary { @apply bg-neel text-on-neel hover:brightness-125; }
+  .btn-sun { @apply bg-sarson text-on-sarson hover:brightness-110; }
   .btn-plain { @apply border-2 border-line bg-surface hover:border-neel; }
   .btn-quiet { @apply px-3 text-neel hover:bg-sunk; }
-  .field { @apply min-h-[48px] w-full rounded border-2 border-line bg-surface px-3 text-ink placeholder:text-soft hover:border-soft focus:border-neel; }
-  .panel { @apply rounded border border-line bg-surface; }
+  .btn-glass { @apply border border-white/35 bg-white/10 text-white backdrop-blur-md hover:bg-white/25; }
+  .field { @apply min-h-[52px] w-full rounded border-2 border-line bg-surface px-4 text-ink placeholder:text-soft hover:border-soft focus:border-neel; }
+  .panel { @apply rounded-lg border border-line bg-surface; }
   .link { @apply font-semibold text-neel underline decoration-2 underline-offset-4 hover:decoration-sarson; }
+
+  /* Pages sit in a centred column. A stage breaks out to the full width. */
+  .page { @apply grid; grid-template-columns: minmax(1rem, 1fr) minmax(0, 70rem) minmax(1rem, 1fr); }
+  .page > * { grid-column: 2; }
+  .page > .stage { grid-column: 1 / -1; }
+  .stage { @apply relative isolate mb-8 overflow-hidden bg-[#0a2622] text-white; }
+  .stage::after { content: ""; @apply absolute inset-x-0 -bottom-px h-7 rounded-t-lg bg-paper; }
+  @media (max-width: 767px) { .stage h1, .stage h1 + p { text-shadow: 0 1px 18px rgb(4 22 22 / .7); } }
+  .stage-shade { background: linear-gradient(to top, rgb(4 22 22 / .82), rgb(4 22 22 / .38) 46%, rgb(4 22 22 / .1) 74%, rgb(4 22 22 / .34)), linear-gradient(to right, rgb(4 22 22 / .5), transparent 62%); }
 }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 @media print {
-  .no-print { display: none !important; }
+  .no-print, .stage canvas, .stage-shade, .stage::after { display: none !important; }
   :root, .dark { --paper: 255 255 255; --surface: 255 255 255; --ink: 0 0 0; --soft: 60 60 60; }
+  .stage { background: none; color: #000; min-height: 0 !important; }
 }

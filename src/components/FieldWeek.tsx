@@ -14,20 +14,20 @@ export const SkyIcon = ({ code, size = 24 }: { code: number; size?: number }) =>
 export function FieldWeek({ days, plan }: { days: Day[]; plan?: IrrigationPlan | null }) {
   const { lang, t } = useApp();
   return (
-    <ol className="grid grid-cols-7 overflow-hidden rounded border-2 border-ink/80 bg-surface text-ink">
+    <ol className="grid grid-cols-7 overflow-hidden rounded-lg border border-white/25 bg-[#062421]/55 text-white backdrop-blur-md print:text-black">
       {days.map((day, index) => {
         const water = plan?.days.find((item) => item.date === day.date);
         const left = water ? Math.max(0, Math.min(100, Math.round((1 - water.depletionMm / water.limitMm) * 100))) : null;
         return (
-          <li key={day.date} className="relative flex min-w-0 flex-col items-center border-l-2 border-ink/15 pt-2 text-center first:border-l-0">
+          <li key={day.date} className="relative flex min-w-0 flex-col items-center border-l border-white/15 pt-3 text-center first:border-l-0">
             <span className="w-full truncate px-0.5 text-sm font-semibold">{index === 0 ? t("Today") : formatDay(day.date, lang, { weekday: "short" })}</span>
             <span className="my-1" title={t(sky(day.code).label)}><SkyIcon code={day.code} /><span className="sr-only">{t(sky(day.code).label)}</span></span>
             <span className="font-display text-lg font-bold leading-none">{day.max}°</span>
-            <span className="text-sm text-soft">{day.min}°</span>
-            <span className="h-6 whitespace-nowrap text-sm font-semibold text-paani">{day.rainMm >= 0.5 ? `${Math.round(day.rainMm)}mm` : ""}</span>
+            <span className="text-sm text-white/75 print:text-black">{day.min}°</span>
+            <span className="h-6 whitespace-nowrap text-sm font-semibold text-[#9bdcff]">{day.rainMm >= 0.5 ? `${Math.round(day.rainMm)}mm` : ""}</span>
             {left !== null && (
-              <span className="relative mt-1 block h-20 w-full bg-[#b98a55]" role="img" aria-label={t("Water left in soil: {n}%", { n: left })}>
-                <span className="absolute inset-x-0 bottom-0 bg-[#206cba]" style={{ height: `${left}%` }} />
+              <span className="relative mt-1 block h-16 w-full bg-[#7a4826]" role="img" aria-label={t("Water left in soil: {n}%", { n: left })}>
+                <span className="absolute inset-x-0 bottom-0 bg-[#1b78b8]" style={{ height: `${left}%` }} />
                 <svg className="absolute inset-0 h-full w-full opacity-35" preserveAspectRatio="none" viewBox="0 0 40 80" aria-hidden>
                   {[10, 26, 42, 58, 74].map((y) => <path key={y} d={`M0 ${y}q10-7 20 0t20 0`} fill="none" stroke="#fff" strokeWidth="1.500" vectorEffect="non-scaling-stroke" />)}
                 </svg>

@@ -2,7 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { ExternalLink, Phone } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { StateSelect } from "@/components/PlacePicker";
-import { Field, Listen, PageTitle, Problem } from "@/components/ui";
+import { Stage } from "@/components/Stage";
+import { Field, Listen, Problem } from "@/components/ui";
 import { SCHEMES, SCHEMES_CHECKED } from "@/data/schemes";
 import { api } from "@/lib/api";
 import { formatDay } from "@/lib/dates";
@@ -36,7 +37,7 @@ export default function Schemes() {
   const select = (key: "category" | "farmerType", options: string[]) => <select className="field" value={form[key]} onChange={(event) => set({ [key]: event.target.value })}>{options.map((option) => <option key={option} value={option}>{t(option)}</option>)}</select>;
   return (
     <>
-      <PageTitle title={t("Government schemes")}>{t("Applying is free or costs a small fee at a service centre. Never pay anyone who promises approval.")}</PageTitle>
+      <Stage scene="village" title={t("Government schemes")} lead={t("Applying is free or costs a small fee at a service centre. Never pay anyone who promises approval.")} />
       <section>
         <h2>{t("Central schemes")}</h2>
         <p className="mb-2 text-sm text-soft">{t("Checked on {date}. Rules change, so confirm on the official site.", { date: formatDay(SCHEMES_CHECKED, lang, { day: "numeric", month: "long", year: "numeric" }) })}</p>

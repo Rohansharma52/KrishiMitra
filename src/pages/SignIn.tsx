@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { Field, Loading, PageTitle } from "@/components/ui";
+import { Stage } from "@/components/Stage";
+import { Field, Loading } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { useApp } from "@/state/app";
 
@@ -36,8 +37,8 @@ export default function SignIn() {
   const both = config.sms && config.email;
   const label = both ? "Mobile number or email" : config.sms ? "Mobile number" : "Email address";
   return (
-    <div className="max-w-md">
-      <PageTitle title={sent ? t("Enter the code") : t("Sign in")}>{sent ? t("We sent a 6-digit code to {to}. It works for 5 minutes.", { to }) : t("Sign in to keep your farm, questions and crop checks on any phone.")}</PageTitle>
+    <Stage scene="field" input={{ hour: 6.6 }} title={sent ? t("Enter the code") : t("Sign in")} lead={sent ? t("We sent a 6-digit code to {to}. It works for 5 minutes.", { to }) : t("Sign in to keep your farm, questions and crop checks on any phone.")}>
+      <div className="mt-7 max-w-md rounded-lg bg-surface p-6 text-ink">
       {!config.sms && !config.email ? <p>{t("Sign-in is not available right now. Everything else works without an account.")}</p> : (
         <form className="space-y-5" onSubmit={(event: FormEvent) => { event.preventDefault(); void (sent ? verify() : sendCode()); }}>
           {sent ? <Field label={t("6-digit code")}><input className="field font-display text-xl font-bold tracking-[0.3em]" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required autoFocus value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} /></Field>
@@ -48,6 +49,7 @@ export default function SignIn() {
         </form>
       )}
       <p className="mt-6"><Link className="link" to="/">{t("Continue without an account")}</Link></p>
-    </div>
+      </div>
+    </Stage>
   );
 }

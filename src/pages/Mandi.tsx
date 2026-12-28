@@ -1,7 +1,8 @@
 import { Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { StateSelect } from "@/components/PlacePicker";
-import { Field, Loading, PageTitle, Problem } from "@/components/ui";
+import { Stage } from "@/components/Stage";
+import { Field, Loading, Problem } from "@/components/ui";
 import { CROPS, MSP_SEASONS, type Crop } from "@/data/crops";
 import { placeName } from "@/data/indiaData";
 import { formatDay } from "@/lib/dates";
@@ -66,9 +67,9 @@ function Commodity({ group }: { group: CommodityGroup }) {
   const best = useMemo(() => [...(national.data?.records ?? [])].sort((a, b) => b.modal - a.modal), [national.data]);
   return (
     <li className="border-b border-line">
-      <button className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 px-1 py-3 text-left hover:bg-sunk sm:grid-cols-[1.4fr_1fr_1fr]" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 rounded px-2 py-4 text-left hover:bg-sunk sm:grid-cols-[1.4fr_1fr_1fr]" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span><strong className="font-display text-lg">{group.crop ? t(group.crop.name) : group.commodity}</strong><span className="block text-sm text-soft">{group.crop && lang !== "en" ? `${group.commodity}, ` : ""}{t("{n} reports", { n: group.records.length })}</span></span>
-        <span className="text-right sm:text-left"><strong className="font-display text-lg tabular-nums">{rupees(group.average)}</strong>{group.low !== group.high && <span className="block text-sm text-soft">{rupees(group.low)}–{rupees(group.high)}</span>}</span>
+        <span className="text-right sm:text-left"><strong className="font-display text-xl tabular-nums">{rupees(group.average)}</strong>{group.low !== group.high && <span className="block text-sm text-soft">{rupees(group.low)}–{rupees(group.high)}</span>}</span>
         {msp && <span className={`col-span-2 text-sm font-semibold sm:col-span-1 ${gap >= 0 ? "text-khet" : "text-laal"}`}>{t(gap >= 0 ? "{r} above the support price" : "{r} below the support price", { r: rupees(Math.abs(gap)) })}</span>}
       </button>
       {open && (
@@ -109,7 +110,7 @@ export default function Mandi() {
   const latest = groups.reduce((date, group) => (group.latest > date ? group.latest : date), "");
   return (
     <>
-      <PageTitle title={t("Mandi prices")}>{latest ? t("Reported by mandis up to {date}. Rupees per quintal, from data.gov.in.", { date: formatDay(latest, lang, { day: "numeric", month: "long" }) }) : t("Daily prices from data.gov.in, in rupees per quintal.")}</PageTitle>
+      <Stage scene="heap" title={t("Mandi prices")} lead={latest ? t("Reported by mandis up to {date}. Rupees per quintal, from data.gov.in.", { date: formatDay(latest, lang, { day: "numeric", month: "long" }) }) : t("Daily prices from data.gov.in, in rupees per quintal.")} />
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
         <Field label={t("State")}><StateSelect value={state} onChange={(next) => { setState(next); setLimit(25); }} /></Field>
         <Field label={t("Crop, mandi or district")}><input className="field" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("Search")} /></Field>

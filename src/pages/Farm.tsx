@@ -2,16 +2,19 @@ import { Printer } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { FieldWeek } from "@/components/FieldWeek";
-import { locate, PlaceFields } from "@/components/PlacePicker";
-import { Choices, Field, Listen, Loading, PageTitle, Problem } from "@/components/ui";
+import { LocateButton, PlaceFields } from "@/components/PlacePicker";
+import { Stage } from "@/components/Stage";
+import { Choices, Field, Listen, Loading, Problem } from "@/components/ui";
 import { cropById, FARM_CROPS } from "@/data/crops";
 import { placeName } from "@/data/indiaData";
 import { adviceText } from "@/lib/advice";
 import { errorText } from "@/lib/api";
 import { addDays, formatDay, today } from "@/lib/dates";
+import { listedPlace } from "@/lib/location";
 import { EFFICIENCY, type Farm, type Method, type Soil } from "@/lib/irrigation";
-import { useApp } from "@/state/app";
+import { useApp, type Place } from "@/state/app";
 import { useFarmPlan } from "@/state/useFarmPlan";
+import { sceneInput } from "@/state/useSceneInput";
 
 const SOILS = [["loamy", "Loam"], ["clay", "Clay"], ["black", "Black soil"], ["sandy", "Sandy"]] as const satisfies readonly (readonly [Soil, string])[];
 const METHODS = [["flood", "Flood or furrow"], ["sprinkler", "Sprinkler"], ["drip", "Drip"]] as const satisfies readonly (readonly [Method, string])[];
@@ -23,6 +26,7 @@ function FarmForm({ onDone }: { onDone: () => void }) {
     crop: farm?.crop ?? "", soil: farm?.soil ?? ("loamy" as Soil), method: farm?.method ?? ("flood" as Method), acres: String(farm?.acres ?? ""),
     sowDate: farm?.sowDate ?? "", lastIrrigated: farm?.lastIrrigated ?? "", state: farm?.state ?? place?.state ?? "", district: farm?.district ?? place?.district ?? "",
   });
+  const [spot, setSpot] = useState<Place | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const set = (change: Partial<typeof form>) => setForm((current) => ({ ...current, ...change }));
@@ -32,8 +36,9 @@ function FarmForm({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setProblem("");
     try {
-      const known = [farm, place].find((item) => item?.state === form.state && item.district === form.district);
-      const position = known ?? (await locate(form.state, form.district));
+      const known = [spot, farm, place].find((item) => item?.state === form.state && item.district === form.district);
+      const position = known ?? listedPlace(form.state, form.district);
+      if (!position) throw new Error("Choose your district from the list.");
       await saveFarm({ ...form, acres: Number(form.acres), lastIrrigated: form.lastIrrigated || form.sowDate, lat: position.lat, lon: position.lon });
       toast.success(t("Farm saved"));
       onDone();
@@ -46,6 +51,7 @@ function FarmForm({ onDone }: { onDone: () => void }) {
       <Field label={t("Land in acres")}><input className="field" type="number" inputMode="decimal" min="0.1" max="10000" step="any" required value={form.acres} onChange={(event) => set({ acres: event.target.value })} /></Field>
       <Field label={t("Sowing date")}><input className="field" type="date" required min={addDays(now, -400)} max={addDays(now, 90)} value={form.sowDate} onChange={(event) => set({ sowDate: event.target.value })} /></Field>
       <Field label={t("Last irrigation")} hint={t("Leave empty if you have not irrigated since sowing.")}><input className="field" type="date" min={form.sowDate || undefined} max={now} value={form.lastIrrigated} onChange={(event) => set({ lastIrrigated: event.target.value })} /></Field>
+      <div className="sm:col-span-2"><LocateButton className="btn btn-plain" onPlace={(found) => { setSpot(found); set({ state: found.state, district: found.district }); }} /></div>
       <PlaceFields state={form.state} district={form.district} onChange={set} />
       <div className="sm:col-span-2"><Choices label={t("Soil")} value={form.soil} options={SOILS.map(([key, name]) => [key, t(name)] as const)} onChange={(soil) => set({ soil })} /></div>
       <div className="sm:col-span-2"><Choices label={t("How do you irrigate?")} value={form.method} options={METHODS.map(([key, name]) => [key, t(name)] as const)} onChange={(method) => set({ method })} /></div>
@@ -78,15 +84,16 @@ function Report({ farm, onEdit }: { farm: Farm; onEdit: () => void }) {
   ];
   return (
     <>
-      <PageTitle title={`${t(crop.name)}, ${t("{n} acres", { n: farm.acres })}`} action={<div className="no-print flex gap-2"><button className="btn btn-plain" onClick={onEdit}>{t("Edit")}</button><button className="btn btn-plain" onClick={() => print()}><Printer size={20} aria-hidden /> {t("Print or save PDF")}</button></div>}>{placeName(farm.district, lang)}, {placeName(farm.state, lang)}</PageTitle>
-      {weather.isPending ? <Loading /> : !weather.data ? <Problem error={weather.error} retry={() => weather.refetch()} /> : plan && words && (
-        <section className="rounded-lg bg-sarson p-5 text-on-sarson sm:p-8">
-          <h2 className="text-2xl">{words.title}</h2>
-          <p className="mb-5 mt-2 max-w-prose text-lg">{words.reason}</p>
-          <FieldWeek days={weather.data.days} plan={plan} />
-          <div className="no-print mt-4 flex flex-wrap gap-3">{plan.age >= 0 && farm.lastIrrigated !== today() && <button className="btn bg-on-sarson text-white" onClick={() => void irrigated()} disabled={busy}>{t("I irrigated today")}</button>}<Listen text={`${words.title}. ${words.reason}`} className="btn border-2 border-on-sarson" /></div>
-        </section>
-      )}
+      <Stage scene="soil" input={sceneInput(weather.data, plan)} title={words?.title ?? t(crop.name)} lead={words?.reason}>
+        <p className="mt-4 font-semibold">{t(crop.name)}, {t("{n} acres", { n: farm.acres })}. {placeName(farm.district, lang)}, {placeName(farm.state, lang)}</p>
+        <div className="no-print mt-6 flex flex-wrap gap-3">
+          {plan && plan.age >= 0 && farm.lastIrrigated !== today() && <button className="btn btn-sun" onClick={() => void irrigated()} disabled={busy}>{t("I irrigated today")}</button>}
+          {words && <Listen text={`${words.title}. ${words.reason}`} className="btn btn-glass" />}
+          <button className="btn btn-glass" onClick={onEdit}>{t("Edit")}</button>
+          <button className="btn btn-glass" onClick={() => print()}><Printer size={20} aria-hidden /> {t("Print or save PDF")}</button>
+        </div>
+      </Stage>
+      {weather.isPending ? <Loading /> : !weather.data ? <Problem error={weather.error} retry={() => weather.refetch()} /> : <div className="rounded-lg bg-[#0a2622] print:bg-white"><FieldWeek days={weather.data.days} plan={plan} /></div>}
       <dl className="my-6 grid grid-cols-2 gap-5 border-y border-line py-5 sm:grid-cols-4">{facts.map(([label, value]) => <div key={label}><dt className="text-soft">{t(label)}</dt><dd className="font-semibold">{value}</dd></div>)}</dl>
       {plan && plan.age >= 0 && (
         <details className="panel p-5"><summary className="font-display text-lg font-bold">{t("How this advice is worked out")}</summary>
@@ -106,5 +113,5 @@ export default function FarmPage() {
   const { t, farm } = useApp();
   const [editing, setEditing] = useState(false);
   if (farm && !editing) return <Report farm={farm} onEdit={() => setEditing(true)} />;
-  return <><PageTitle title={farm ? t("Edit farm") : t("Add my farm")}>{t("These details decide when and how much water to give.")}</PageTitle><FarmForm onDone={() => setEditing(false)} /></>;
+  return <><Stage scene="soil" title={farm ? t("Edit farm") : t("Add my farm")} lead={t("These details decide when and how much water to give.")} /><FarmForm onDone={() => setEditing(false)} /></>;
 }

@@ -1,58 +1,57 @@
-import { ArrowUpRight, Mic, ScanLine, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { ArrowUpRight, MapPin, TriangleAlert } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { FieldWeek } from "@/components/FieldWeek";
 import { PlacePicker } from "@/components/PlacePicker";
-import { Listen, Loading, Problem } from "@/components/ui";
+import { Stage } from "@/components/Stage";
+import { Listen, Problem } from "@/components/ui";
 import { cropById, MSP_SEASONS } from "@/data/crops";
 import { placeName } from "@/data/indiaData";
 import { adviceText } from "@/lib/advice";
+import { errorText } from "@/lib/api";
 import { formatDay } from "@/lib/dates";
 import { rupees } from "@/lib/format";
 import { localPrice, useMandi } from "@/lib/mandi";
 import { sky, sprayWindow, weatherAlerts } from "@/lib/weather";
+import { Scene, type SceneName } from "@/scenes/Scene";
 import { useApp } from "@/state/app";
 import { useFarmPlan } from "@/state/useFarmPlan";
+import { sceneInput, useSceneInput } from "@/state/useSceneInput";
 
 function Welcome() {
   const { t } = useApp();
   return (
-    <section className="rounded-lg bg-sarson p-5 text-on-sarson sm:p-9">
-      <h1 className="max-w-[18ch] text-3xl">{t("What does your field need today?")}</h1>
-      <p className="mb-7 mt-3 max-w-prose text-lg">{t("Choose your district to see the local weather, mandi prices and watering advice. No account needed.")}</p>
-      <PlacePicker />
-    </section>
+    <Stage scene="field" tall title={t("What does your field need today?")} lead={t("Share your location or choose your district to see the local weather, mandi prices and watering advice. No account needed.")}>
+      <div className="mt-7 max-w-3xl rounded-lg bg-surface p-5 text-ink sm:p-6"><PlacePicker /></div>
+    </Stage>
   );
 }
 
 function Today() {
-  const { t, lang, user } = useApp();
+  const { t, lang, user, place } = useApp();
   const { farm, weather, plan } = useFarmPlan();
-  if (weather.isPending) return <Loading label={t("Getting the weather for your area")} />;
-  if (!weather.data) return <Problem error={weather.error} retry={() => weather.refetch()} />;
-
-  const { now, days, hours } = weather.data;
+  const [editing, setEditing] = useState(false);
+  const now = weather.data?.now;
   const words = farm && plan ? adviceText(plan, farm, t, lang) : null;
-  const title = words?.title ?? t("{t}°C, {sky}", { t: now.temp, sky: t(sky(now.code).label) });
-  const reason = words?.reason ?? t("Add your crop and sowing date to know when to give water.");
-  const spray = sprayWindow(hours);
-  const alerts = weatherAlerts(days);
+  const title = words?.title ?? (now ? t("{t}°C, {sky}", { t: now.temp, sky: t(sky(now.code).label) }) : placeName(place!.district, lang));
+  const reason = words?.reason ?? (now ? t("Add your crop and sowing date to know when to give water.") : t("Getting the weather for your area"));
+  const spray = weather.data ? sprayWindow(weather.data.hours) : null;
+  const alerts = weather.data ? weatherAlerts(weather.data.days) : [];
   return (
     <>
-      <section className="rounded-lg bg-sarson p-5 text-on-sarson sm:p-8">
-        {user?.name && <p className="mb-1 font-semibold">{t("Namaste, {name}", { name: user.name })}</p>}
-        <h1 className="text-3xl">{title}</h1>
-        <p className="mb-6 mt-3 max-w-prose text-lg">{reason}</p>
-        <FieldWeek days={days} plan={plan} />
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Link to="/farm" className="btn bg-on-sarson text-white">{farm ? t("See my farm") : t("Add my farm")}</Link>
-          <Listen text={`${title}. ${reason}`} className="btn border-2 border-on-sarson" />
-          {plan && <p className="text-sm">{t("Blue shows the water left in the soil.")}</p>}
+      <Stage scene="field" tall input={sceneInput(weather.data, plan)} title={title} lead={weather.isError ? undefined : reason}>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link to="/farm" viewTransition className="btn btn-sun">{farm ? t("See my farm") : t("Add my farm")}</Link>
+          {now && <Listen text={`${title}. ${reason}`} className="btn btn-glass" />}
+          <button className="btn btn-glass" onClick={() => setEditing(!editing)} aria-expanded={editing} title={t("Change place")}><MapPin size={20} aria-hidden /> {placeName(place!.district, lang)}, {placeName(place!.state, lang)}</button>
         </div>
-      </section>
-
+        {editing && <div className="mt-5 max-w-3xl rounded-lg bg-surface p-5 text-ink sm:p-6"><PlacePicker onDone={() => setEditing(false)} /></div>}
+        {user?.name && <p className="mt-4 font-semibold">{t("Namaste, {name}", { name: user.name })}</p>}
+        {weather.data && <div className="mt-6"><FieldWeek days={weather.data.days} plan={plan} />{plan && plan.age >= 0 && <p className="mt-2 text-sm text-white/85">{t("Blue shows the water left in the soil.")}</p>}</div>}
+      </Stage>
+      {weather.isError && !weather.data && <div className="mb-6"><Problem error={new Error("The weather service is not answering. Please try again.")} retry={() => weather.refetch()} /></div>}
       {alerts.length > 0 && (
-        <ul className="mt-5 space-y-2" aria-label={t("Weather warnings")}>
+        <ul className="mb-6 space-y-2" aria-label={t("Weather warnings")}>
           {alerts.map((alert) => (
             <li key={alert.id} className={`flex gap-3 rounded border-2 bg-surface p-4 ${alert.level === "danger" ? "border-laal" : "border-sarson"}`}>
               <TriangleAlert className={`mt-0.5 shrink-0 ${alert.level === "danger" ? "text-laal" : ""}`} size={22} aria-hidden />
@@ -61,14 +60,31 @@ function Today() {
           ))}
         </ul>
       )}
-
-      <dl className="mt-6 grid gap-x-8 gap-y-4 border-y border-line py-5 sm:grid-cols-3">
-        <div><dt className="text-soft">{t("Right now")}</dt><dd className="font-display text-xl font-bold">{now.temp}°C</dd><dd>{t("Humidity {h}%, wind {w} km/h", { h: now.humidity, w: now.wind })}</dd></div>
-        <div className="sm:col-span-2"><dt className="text-soft">{t("Good time to spray")}</dt>
-          <dd className="font-display text-xl font-bold">{spray ? `${formatDay(spray.from.slice(0, 10), lang, { weekday: "long" })}, ${spray.from.slice(11)}–${spray.to.slice(11)}` : t("Not in the next two days")}</dd>
-          <dd>{spray ? t("Calm, dry and not too hot. Spray only if you see pests or disease.") : t("Wind, rain or heat would waste the spray.")}</dd></div>
-      </dl>
+      {now && (
+        <dl className="mb-10 grid gap-x-10 gap-y-5 sm:grid-cols-[auto_1fr]">
+          <div><dt className="text-soft">{t("Right now")}</dt><dd className="text-2xl font-extrabold">{now.temp}°C</dd><dd>{t("Humidity {h}%, wind {w} km/h", { h: now.humidity, w: now.wind })}</dd></div>
+          <div className="sm:border-l sm:pl-10"><dt className="text-soft">{t("Good time to spray")}</dt>
+            <dd className="text-2xl font-extrabold">{spray ? `${formatDay(spray.from.slice(0, 10), lang, { weekday: "long" })}, ${spray.from.slice(11)}–${spray.to.slice(11)}` : t("Not in the next two days")}</dd>
+            <dd>{spray ? t("Calm, dry and not too hot. Spray only if you see pests or disease.") : t("Wind, rain or heat would waste the spray.")}</dd></div>
+        </dl>
+      )}
     </>
+  );
+}
+
+/** A window into another page, with that page's own scene running small. */
+function Window({ to, scene, title, text, className = "", children }: { to: string; scene: SceneName; title: string; text?: string; className?: string; children?: ReactNode }) {
+  const { still } = useApp();
+  const input = useSceneInput();
+  return (
+    <Link to={to} viewTransition className={`group relative isolate flex min-h-[15rem] flex-col justify-end overflow-hidden rounded-lg bg-[#0a2622] p-5 text-white ${className}`}>
+      <Scene name={scene} input={input} still={still} className="absolute inset-0 -z-20 h-full w-full transition-transform duration-500 group-hover:scale-105" />
+      <span className="stage-shade absolute inset-0 -z-10" />
+      <ArrowUpRight className="absolute right-4 top-4 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" size={28} aria-hidden />
+      <strong className="text-xl leading-tight">{title}</strong>
+      {text && <span className="mt-1 max-w-[34ch] text-white/90">{text}</span>}
+      {children}
+    </Link>
   );
 }
 
@@ -78,41 +94,34 @@ function CropPrice() {
   const crop = cropById(farm?.crop ?? "wheat")!;
   const price = feed.data ? localPrice(crop, feed.data.records, place!.district) : null;
   const gap = price && crop.msp ? price.average - crop.msp.price : null;
+  const where = { place: placeName(place!.district, lang), state: placeName(place!.state, lang) };
   return (
-    <section className="panel p-5">
-      <h2>{t("{crop} price", { crop: t(crop.name) })}</h2>
-      {feed.isPending ? <Loading /> : feed.isError ? <div className="mt-3"><Problem error={feed.error} retry={() => feed.refetch()} /></div> : price ? (
+    <Window to="/mandi" scene="heap" title={t("{crop} price", { crop: t(crop.name) })} className="min-h-[24rem] md:col-span-2 md:row-span-2">
+      {feed.isPending ? <span className="mt-2" role="status">{t("Getting today's prices")}</span> : feed.isError ? <span className="mt-2">{t(errorText(feed.error))}</span> : price ? (
         <>
-          <p className="mt-2 font-display text-2xl font-bold">{rupees(price.average)} <span className="font-sans text-base font-normal text-soft">{t("per quintal")}</span></p>
-          <p>{price.inDistrict ? t("Average in {place}, {n} reports", { place: placeName(place!.district, lang), n: price.records.length }) : t("{place} has not reported today. Average of {n} reports in {state}.", { place: placeName(place!.district, lang), n: price.records.length, state: placeName(place!.state, lang) })}</p>
-          {gap !== null && <p className={`mt-1 font-semibold ${gap >= 0 ? "text-khet" : "text-laal"}`}>{t(gap >= 0 ? "{r} above the support price" : "{r} below the support price", { r: rupees(Math.abs(gap)) })}</p>}
+          <span className="mt-1 text-3xl font-extrabold tabular-nums">{rupees(price.average)}</span>
+          <span>{t("per quintal")}. {price.inDistrict ? t("Average in {place}, {n} reports", { ...where, n: price.records.length }) : t("{place} has not reported today. Average of {n} reports in {state}.", { ...where, n: price.records.length })}</span>
+          {gap !== null && <span className="mt-3 w-fit rounded-full bg-white px-4 py-1.5 font-semibold text-[#0a2622]">{t(gap >= 0 ? "{r} above the support price" : "{r} below the support price", { r: rupees(Math.abs(gap)) })}</span>}
         </>
-      ) : (
-        <p className="mt-2">{t("No mandi in {state} has reported this crop today.", { state: placeName(place!.state, lang) })}{crop.msp && ` ${t("Support price for {season}: {r}", { season: MSP_SEASONS[crop.msp.season], r: rupees(crop.msp.price) })}`}</p>
-      )}
-      <Link to="/mandi" className="link mt-3 inline-flex min-h-[44px] items-center gap-1">{t("All mandi prices")} <ArrowUpRight size={18} aria-hidden /></Link>
-    </section>
+      ) : <span className="mt-2 max-w-[44ch]">{t("No mandi in {state} has reported this crop today.", where)}{crop.msp && ` ${t("Support price for {season}: {r}", { season: MSP_SEASONS[crop.msp.season], r: rupees(crop.msp.price) })}`}</span>}
+    </Window>
   );
 }
 
 export default function Home() {
-  const { t, lang, place } = useApp();
-  const [editing, setEditing] = useState(false);
+  const { t, place } = useApp();
   if (!place) return <Welcome />;
   return (
     <>
-      <p className="mb-3 flex flex-wrap items-baseline gap-x-3">
-        <span className="font-semibold">{placeName(place.district, lang)}, {placeName(place.state, lang)}</span>
-        <button className="link min-h-[44px]" onClick={() => setEditing(!editing)} aria-expanded={editing}>{t("Change place")}</button>
-      </p>
-      {editing && <div className="panel mb-5 p-5"><PlacePicker onDone={() => setEditing(false)} /></div>}
       <Today />
-      <div className="mt-6 grid gap-5 md:grid-cols-2">
+      <div className="grid gap-3 sm:gap-4 md:auto-rows-[15rem] md:grid-cols-4">
         <CropPrice />
-        <section className="flex flex-col gap-3">
-          <Link to="/ask" className="panel flex flex-1 items-center gap-4 p-5 hover:border-neel"><Mic size={34} className="shrink-0 text-neel" aria-hidden /><span><strong className="block font-display text-lg">{t("Ask a question")}</strong>{t("Speak or type in your language")}</span></Link>
-          <Link to="/scan" className="panel flex flex-1 items-center gap-4 p-5 hover:border-neel"><ScanLine size={34} className="shrink-0 text-neel" aria-hidden /><span><strong className="block font-display text-lg">{t("Check a sick plant")}</strong>{t("Take a photo of the leaf")}</span></Link>
-        </section>
+        <Window to="/ask" scene="voice" title={t("Ask a question")} text={t("Speak or type in your language")} className="md:col-span-2" />
+        <Window to="/scan" scene="leaf" title={t("Check a sick plant")} />
+        <Window to="/farm" scene="soil" title={t("My farm")} />
+        <Window to="/calendar" scene="wheel" title={t("Crop calendar")} />
+        <Window to="/schemes" scene="village" title={t("Schemes")} className="md:col-span-2" />
+        <Window to="/weather" scene="kites" title={t("Weather")} />
       </div>
     </>
   );

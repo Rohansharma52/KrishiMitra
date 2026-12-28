@@ -13,13 +13,32 @@ export type Translate = (text: string, values?: Record<string, string | number>)
 const fill = (text: string, values?: Record<string, string | number>) =>
   values ? text.replace(/\{(\w+)\}/g, (all, key) => String(values[key] ?? all)) : text;
 
-/** Hindi ships with the app. Other languages are translated once by the server's AI and kept on the device. */
+/**
+ * Hindi ships complete. Six more languages ship with the main words, loaded when
+ * chosen. Anything left is translated once by the server's AI and kept on the device.
+ */
 const BATCH = 40;
 const caches: Partial<Record<Lang, Record<string, string>>> = {};
 const waiting = new Set<string>();
 const failed = new Set<string>();
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setTimeout> | undefined;
+
+const shipped: Partial<Record<Lang, Record<string, string>>> = {};
+const loading = new Set<Lang>();
+async function loadCore(lang: Lang) {
+  if (loading.has(lang)) return;
+  loading.add(lang);
+  try {
+    const { core, CORE_LANGUAGES } = await import("@/lib/core");
+    const column = (CORE_LANGUAGES as readonly string[]).indexOf(lang);
+    shipped[lang] = Object.fromEntries(Object.entries(core).map(([text, words]) => [text, words[column]]));
+  } catch (error) {
+    console.warn("Language file did not load", error);
+    shipped[lang] = {};
+  }
+  listeners.forEach((notify) => notify());
+}
 
 function cacheFor(lang: Lang) {
   return (caches[lang] ??= load<Record<string, string>>(`i18n.${lang}`, {}));
@@ -53,7 +72,9 @@ export function useTranslator(lang: Lang): Translate {
     (text, values) => {
       if (lang === "en") return fill(text, values);
       if (lang === "hi") return fill(hi[text] ?? text, values);
-      const translated = cacheFor(lang)[text];
+      const words = shipped[lang];
+      if (!words) { void loadCore(lang); return fill(cacheFor(lang)[text] ?? text, values); }
+      const translated = words[text] ?? cacheFor(lang)[text];
       if (!translated && !failed.has(`${lang}:${text}`)) {
         waiting.add(text);
         clearTimeout(timer);

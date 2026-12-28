@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Choices, PageTitle } from "@/components/ui";
+import { Stage } from "@/components/Stage";
+import { Choices } from "@/components/ui";
 import { CROPS } from "@/data/crops";
 import { formatDay, today } from "@/lib/dates";
 import { useApp } from "@/state/app";
@@ -14,7 +15,7 @@ export default function Calendar() {
   const crops = CROPS.filter((crop) => crop.sow && (show === "all" || crop[show]?.includes(now)));
   return (
     <>
-      <PageTitle title={t("Crop calendar")}>{t("Usual months for irrigated land in north and central India. Your local dates can differ by a few weeks.")}</PageTitle>
+      <Stage scene="wheel" title={t("Crop calendar")} lead={t("Usual months for irrigated land in north and central India. Your local dates can differ by a few weeks.")} />
       <Choices label={t("Show")} value={show} onChange={setShow} options={[["all", t("All crops")], ["sow", t("Sow in {m}", { m: name(now, "long") })], ["harvest", t("Harvest in {m}", { m: name(now, "long") })]]} />
       <p className="mb-2 mt-5 flex gap-5"><span className="flex items-center gap-2"><i className="h-4 w-6 rounded-sm bg-khet" />{t("Sowing")}</span><span className="flex items-center gap-2"><i className="h-4 w-6 rounded-sm bg-sarson" />{t("Harvest")}</span></p>
       {crops.length === 0 ? <p className="py-6">{t("No crop on this list this month.")}</p> : (

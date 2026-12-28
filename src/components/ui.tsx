@@ -1,21 +1,9 @@
 import { LoaderCircle, Square, Volume2 } from "lucide-react";
-import { useEffect, useId, useState, type ReactElement, type ReactNode, cloneElement } from "react";
+import { useEffect, useId, useState, type ReactElement, cloneElement } from "react";
 import { toast } from "sonner";
 import { errorText } from "@/lib/api";
 import { speak, stopSpeaking } from "@/lib/speech";
 import { useApp } from "@/state/app";
-
-export function PageTitle({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
-  return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="max-w-prose">
-        <h1>{title}</h1>
-        {children && <p className="mt-1 text-soft">{children}</p>}
-      </div>
-      {action}
-    </header>
-  );
-}
 
 export function Loading({ label }: { label?: string }) {
   const { t } = useApp();
@@ -54,7 +42,7 @@ export function Choices<T extends string>({ label, value, options, onChange }: {
       <legend className="mb-1 font-semibold">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map(([key, text]) => (
-          <label key={key} className="flex min-h-[48px] items-center rounded border-2 border-line bg-surface px-4 hover:border-soft has-[:checked]:border-neel has-[:checked]:bg-neel has-[:checked]:text-on-neel has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-neel">
+          <label key={key} className="flex min-h-[48px] items-center rounded-full border-2 border-line bg-surface px-5 hover:border-soft has-[:checked]:border-neel has-[:checked]:bg-neel has-[:checked]:text-on-neel has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-neel">
             <input type="radio" className="sr-only" name={name} checked={value === key} onChange={() => onChange(key)} />
             {text}
           </label>

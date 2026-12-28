@@ -7,6 +7,7 @@ import { load, save } from "@/lib/storage";
 
 export interface User { id: string; phone: string | null; email: string | null; name: string; state: string; district: string; village: string; lang: Lang }
 export interface Place { state: string; district: string; lat: number; lon: number }
+export type Motion = "on" | "off";
 export type Theme = "system" | "light" | "dark";
 interface AuthConfig { accounts: boolean; sms: boolean; email: boolean }
 
@@ -16,6 +17,10 @@ interface App {
   t: Translate;
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  motion: Motion;
+  setMotion: (motion: Motion) => void;
+  /** True when backgrounds must stay still. */
+  still: boolean;
   user: User | null;
   /** False until the first check with the server has finished. */
   ready: boolean;
@@ -35,6 +40,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [lang, setLangState] = useState<Lang>(() => load("lang", "hi"));
   const [theme, setThemeState] = useState<Theme>(() => load("theme", "system"));
+  const [motion, setMotionState] = useState<Motion>(() => load("motion", "on"));
+  const [reduced, setReduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [place, setPlaceState] = useState<Place | null>(() => load("place", null));
   const [farm, setFarmState] = useState<Farm | null>(() => load("farm", null));
   const t = useTranslator(lang);
@@ -47,6 +54,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const keepFarm = useCallback((next: Farm | null) => { save("farm", next); setFarmState(next); }, []);
   const setLang = useCallback((next: Lang) => { save("lang", next); setLangState(next); }, []);
   const setTheme = useCallback((next: Theme) => { save("theme", next); setThemeState(next); }, []);
+
+  const setMotion = useCallback((next: Motion) => { save("motion", next); setMotionState(next); }, []);
+  const still = reduced || motion === "off";
 
   // After sign-in the saved farm wins. A farm entered before signing in is uploaded.
   useEffect(() => {
@@ -66,6 +76,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [user?.id, keepFarm, setPlace]);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => document.documentElement.classList.toggle("dark", theme === "dark" || (theme === "system" && media.matches));
@@ -91,8 +107,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [user, keepFarm, setPlace]);
 
   const value = useMemo<App>(
-    () => ({ lang, setLang, t, theme, setTheme, user, ready: !me.isLoading, config: config.data ?? NO_ACCOUNTS, refreshUser, signOut, place, setPlace, farm, saveFarm }),
-    [lang, setLang, t, theme, setTheme, user, me.isLoading, config.data, refreshUser, signOut, place, setPlace, farm, saveFarm],
+    () => ({ lang, setLang, t, theme, setTheme, motion, setMotion, still, user, ready: !me.isLoading, config: config.data ?? NO_ACCOUNTS, refreshUser, signOut, place, setPlace, farm, saveFarm }),
+    [lang, setLang, t, theme, setTheme, motion, setMotion, still, user, me.isLoading, config.data, refreshUser, signOut, place, setPlace, farm, saveFarm],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

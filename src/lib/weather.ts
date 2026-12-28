@@ -81,21 +81,6 @@ export function useWeather(place: Place | null, since?: string) {
   });
 }
 
-/** Finds a district's position. The state name picks the right one when several share a name. */
-export async function findDistrict(district: string, state: string): Promise<Place | null> {
-  const search = async (name: string) => {
-    const query = new URLSearchParams({ name, count: "20", language: "en", format: "json", countryCode: "IN" });
-    const { results = [] } = await getJson(`https://geocoding-api.open-meteo.com/v1/search?${query}`);
-    return results as { latitude: number; longitude: number; admin1?: string; country_code: string }[];
-  };
-  const plain = (text = "") => text.toLowerCase().replace(/&/g, "and").replace(/[^a-z]/g, "");
-  for (const name of [district, district.replace(/\s*\(.*\)/, ""), district.split(" ")[0], state]) {
-    const match = (await search(name)).find((result) => result.country_code === "IN" && plain(result.admin1).includes(plain(state)));
-    if (match) return { lat: match.latitude, lon: match.longitude };
-  }
-  return null;
-}
-
 export type Sky = "clear" | "cloudy" | "fog" | "rain" | "storm" | "snow";
 export function sky(code: number): { kind: Sky; label: string } {
   if (code === 0) return { kind: "clear", label: "Clear sky" };

@@ -2,7 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { Camera, ImageUp } from "lucide-react";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { Diagnosis, type DiagnosisResult } from "@/components/Diagnosis";
-import { PageTitle, Problem } from "@/components/ui";
+import { Stage } from "@/components/Stage";
+import { Problem } from "@/components/ui";
 import { cropById } from "@/data/crops";
 import { api } from "@/lib/api";
 import { useApp } from "@/state/app";
@@ -45,7 +46,7 @@ export default function Scan() {
     } catch (error) { setReadError(error); }
   };
   const picker = (label: string, Icon: typeof Camera, camera: boolean) => (
-    <label className={`btn ${camera ? "btn-primary" : "btn-plain"} ${check.isPending ? "pointer-events-none opacity-50" : ""} has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-neel`}>
+    <label className={`btn ${camera ? "btn-sun" : "btn-glass"} ${check.isPending ? "pointer-events-none opacity-50" : ""} has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-neel`}>
       <Icon size={22} aria-hidden /> {t(label)}
       <input type="file" accept="image/*" capture={camera ? "environment" : undefined} className="sr-only" onChange={choose} disabled={check.isPending} />
     </label>
@@ -53,14 +54,11 @@ export default function Scan() {
 
   return (
     <>
-      <PageTitle title={t("Check a sick plant")}>{t("Hold the phone close to one affected leaf, in daylight, and keep it steady.")}</PageTitle>
-      <div className="grid items-start gap-6 lg:grid-cols-[20rem_1fr]">
-        <div className="space-y-4">
-          {photo ? <img src={photo} alt={t("Your photo")} className="max-h-96 w-full rounded border border-line object-cover" /> : (
-            <div className="grid aspect-[4/3] place-items-center rounded border-2 border-dashed border-soft text-soft"><Camera size={56} strokeWidth={1.3} aria-hidden /></div>
-          )}
-          <div className="flex flex-wrap gap-3">{picker("Take a photo", Camera, true)}{picker("Choose from phone", ImageUp, false)}</div>
-        </div>
+      <Stage scene="leaf" title={t("Check a sick plant")} lead={t("Hold the phone close to one affected leaf, in daylight, and keep it steady.")}>
+        <div className="mt-7 flex flex-wrap gap-3">{picker("Take a photo", Camera, true)}{picker("Choose from phone", ImageUp, false)}</div>
+      </Stage>
+      <div className={`grid items-start gap-6 ${photo ? "lg:grid-cols-[22rem_1fr]" : ""}`}>
+        {photo && <img src={photo} alt={t("Your photo")} className="max-h-96 w-full rounded-lg border border-line object-cover" />}
         <div aria-live="polite">
           {readError ? <Problem error={readError} /> : check.isPending ? <p role="status" className="py-6 text-lg">{t("Looking at your photo. This takes a few seconds.")}</p> : check.isError ? <Problem error={check.error} retry={() => check.mutate(photo)} /> : check.data ? <Diagnosis result={check.data} /> : (
             <p className="max-w-prose text-soft">{t("The photo goes to Google's AI for checking. Krishi Mitra does not store it.")}</p>

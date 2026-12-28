@@ -3,7 +3,8 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Diagnosis, type DiagnosisResult } from "@/components/Diagnosis";
-import { Choices, Field, Loading, PageTitle, Problem } from "@/components/ui";
+import { Stage } from "@/components/Stage";
+import { Choices, Field, Loading, Problem } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { LANGUAGES } from "@/lib/i18n";
 import { useApp, type User } from "@/state/app";
@@ -54,7 +55,7 @@ function History() {
 }
 
 export default function Account() {
-  const { t, lang, setLang, theme, setTheme, user, ready, config, signOut, refreshUser } = useApp();
+  const { t, lang, setLang, theme, setTheme, motion, setMotion, user, ready, config, signOut, refreshUser } = useApp();
   if (!ready) return <Loading />;
   const leave = async () => { try { await signOut(); } catch (error) { toast.error(t(errorText(error))); } };
   const remove = async () => {
@@ -62,15 +63,18 @@ export default function Account() {
     try { await api("/api/auth/me", { method: "DELETE" }); await signOut(); await refreshUser(); toast.success(t("Account deleted")); } catch (error) { toast.error(t(errorText(error))); }
   };
   return (
-    <div className="space-y-10">
-      <PageTitle title={user ? user.name || t("Account") : t("Settings")}>{user ? user.phone ? `+91 ${user.phone}` : user.email : config.accounts ? t("Your farm is saved only on this phone until you sign in.") : t("Your farm is saved on this phone.")}</PageTitle>
+    <>
+      <Stage scene="field" input={{ hour: 17.6 }} title={user ? user.name || t("Account") : t("Settings")} lead={user ? user.phone ? `+91 ${user.phone}` : user.email : config.accounts ? t("Your farm is saved only on this phone until you sign in.") : t("Your farm is saved on this phone.")} />
+      <div className="space-y-10">
       {user ? <section><h2 className="mb-3">{t("Profile")}</h2><Profile key={user.id} user={user} /></section> : config.accounts && <Link to="/sign-in" className="btn btn-primary">{t("Sign in")}</Link>}
       {user && <section><h2 className="mb-3">{t("Crop checks")}</h2><History /></section>}
       <section className="space-y-5"><h2>{t("Settings")}</h2>
         <Choices label={t("Language")} value={lang} options={LANGUAGES} onChange={setLang} />
         <Choices label={t("Colours")} value={theme} options={[["system", t("Same as phone")], ["light", t("Light")], ["dark", t("Dark")]]} onChange={setTheme} />
+        <Choices label={t("Moving backgrounds")} value={motion} options={[["on", t("On")], ["off", t("Off")]]} onChange={setMotion} />
       </section>
       {user && <section className="flex flex-wrap gap-3 border-t border-line pt-6"><button className="btn btn-plain" onClick={() => void leave()}>{t("Sign out")}</button><button className="btn text-laal hover:bg-sunk" onClick={() => void remove()}>{t("Delete account")}</button></section>}
-    </div>
+      </div>
+    </>
   );
 }

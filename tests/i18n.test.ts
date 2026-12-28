@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CROPS } from "../src/data/crops";
 import { SCHEMES } from "../src/data/schemes";
+import { core, CORE_LANGUAGES } from "../src/lib/core";
 import { hi } from "../src/lib/hi";
 import { sky, weatherAlerts } from "../src/lib/weather";
 
@@ -28,6 +29,17 @@ describe("Hindi", () => {
     const thrown = [...code("api").matchAll(/ApiError\((?!400, "invalid|404|405)\d+, "\w+", "([^"]+)"/g)].map((match) => match[1]);
     expect(thrown.length).toBeGreaterThan(8);
     expect([...new Set(thrown)].filter((text) => !(text in hi))).toEqual([]);
+  });
+
+  it("has main words in six more languages, each in its own script and still in use", () => {
+    const scripts = [/[\u0900-\u097F]/, /[\u0A00-\u0A7F]/, /[\u0980-\u09FF]/, /[\u0C00-\u0C7F]/, /[\u0B80-\u0BFF]/, /[\u0C80-\u0CFF]/];
+    const marks = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join();
+    expect(CORE_LANGUAGES).toHaveLength(scripts.length);
+    for (const [english, words] of Object.entries(core)) {
+      expect(hi, english).toHaveProperty([english]);
+      expect(words).toHaveLength(scripts.length);
+      words.forEach((word, i) => { expect(word).toMatch(scripts[i]); expect(marks(word)).toBe(marks(english)); });
+    }
   });
 
   it("keeps every placeholder", () => {

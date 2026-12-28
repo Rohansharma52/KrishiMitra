@@ -8,6 +8,7 @@ Live: https://sahayak-ai-sandy.vercel.app
 
 | Page | Where the answer comes from |
 | --- | --- |
+| Live location | The phone's position, rounded to about 1 km, matched to a district by BigDataCloud |
 | Today, My farm | FAO-56 daily soil water balance using reference evapotranspiration and rain from Open-Meteo |
 | Mandi | Daily reports from data.gov.in, compared with the government support price (MSP) |
 | Weather | Open-Meteo forecast. Warnings and the spraying window are computed from it |
@@ -16,6 +17,10 @@ Live: https://sahayak-ai-sandy.vercel.app
 | Sign in | One-time code by email or SMS |
 
 When a source is down, the page says so. It never fills the gap with sample data.
+
+## The moving backgrounds
+
+Each page has its own scene, drawn on a canvas in `src/scenes` without images or a graphics library. They show real state: the sky follows the hour and the live weather, wind bends the crop, the blue in the soil is the water left in the plan, and the calendar wheel is drawn from the crop data. A scene draws only while it is on screen, lowers its own resolution on slow phones, and becomes a still picture when motion is off in the system or in Settings.
 
 ## Architecture
 
@@ -71,5 +76,15 @@ npm run build   # type-check and bundle
 - A photo cannot confirm a plant disease. The app says so and points to the Krishi Vigyan Kendra.
 - Mandi coverage depends on which markets reported that day.
 - Support prices and scheme rules are kept in `src/data` and need an update when the government changes them.
-- Languages other than Hindi and English are translated by AI on first use, so they need `GEMINI_API_KEY`.
+- Hindi and English are complete. Marathi, Punjabi, Bengali, Telugu, Tamil and Kannada ship with the main words, and longer text is translated by AI on first use, which needs `GEMINI_API_KEY`. These six have not been reviewed by native speakers.
 - The per-minute request limit is kept in each function's memory. The limits on sign-in codes are in the database.
+
+## Data and credits
+
+- District names: [india-regions](https://www.npmjs.com/package/india-regions) by TheMapsDaily, CC BY 4.0. 791 districts with a Local Government Directory code, November 2026.
+- District positions: worked out from post office coordinates in [india-pincode](https://www.npmjs.com/package/india-pincode), MIT, with corrections.
+- Weather: [Open-Meteo](https://open-meteo.com), CC BY 4.0. Prices: [data.gov.in](https://data.gov.in).
+
+## Developer
+
+Rohan Sharma. [GitHub](https://github.com/Rohansharma52), [LinkedIn](https://www.linkedin.com/in/rohan-sharma-profile/)
