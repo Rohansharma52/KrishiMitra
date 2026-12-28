@@ -5,6 +5,8 @@ import { ApiError } from "./http.js";
  * so several are tried in order and the list can be changed with GEMINI_MODELS.
  */
 const DEFAULT_MODELS = "gemini-3.6-flash,gemini-3.1-flash-lite,gemini-flash-latest";
+/** Google Search is not in the free plan of the Gemini 3 models, so searches try the older ones first. */
+const SEARCH_MODELS = "gemini-2.5-flash,gemini-2.5-flash-lite";
 const TOTAL_BUDGET_MS = 50_000;
 
 const list = (value: string | undefined) => (value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
@@ -38,7 +40,7 @@ export async function generate(options: GenerateOptions): Promise<{ text: string
   const apiKeys = keys();
   if (!apiKeys.length) throw new ApiError(503, "ai_not_configured", "The AI assistant is not set up on this server yet");
 
-  const models = list(process.env.GEMINI_MODELS || DEFAULT_MODELS);
+  const models = list(process.env.GEMINI_MODELS || (options.search ? `${SEARCH_MODELS},${DEFAULT_MODELS}` : DEFAULT_MODELS));
   if (options.light) models.sort((a, b) => Number(b.includes("lite")) - Number(a.includes("lite")));
 
   const base = {
@@ -89,6 +91,7 @@ export async function generate(options: GenerateOptions): Promise<{ text: string
       }
     }
   }
+  if (quota && options.search) throw new ApiError(429, "search_unavailable", "AI search is not available right now. Use the official list for your state, linked above.");
   if (quota) throw new ApiError(429, "ai_quota", "The free AI limit is used up for now. Please try again later.");
   throw new ApiError(502, "ai_failed", "The AI could not answer. Please try again.");
 }

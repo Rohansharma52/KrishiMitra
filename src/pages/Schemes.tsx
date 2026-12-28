@@ -29,6 +29,10 @@ function Entry({ name, benefit, who, how, link, phone }: { name: string; benefit
   );
 }
 
+/** The government's own list. Union territories are named differently there, so they open its front page. */
+const officialList = (state: string) =>
+  /islands|nicobar|dadra|daman|ladakh|lakshadweep|puducherry|chandigarh/i.test(state) || !state ? "https://www.myscheme.gov.in/" : `https://www.myscheme.gov.in/search/state/${encodeURIComponent(state)}`;
+
 export default function Schemes() {
   const { t, lang, place, farm } = useApp();
   const [form, setForm] = useState({ state: place?.state ?? "", category: "General", farmerType: "Crops", landAcres: String(farm?.acres ?? ""), need: "" });
@@ -54,6 +58,7 @@ export default function Schemes() {
           <div className="sm:col-span-2"><Field label={t("What do you need help with?")} hint={t("For example a tractor, fencing or a pump. You can leave this empty.")}><input className="field" maxLength={200} value={form.need} onChange={(event) => set({ need: event.target.value })} /></Field></div>
           <button className="btn btn-primary sm:justify-self-start" disabled={find.isPending || !form.state}>{find.isPending ? t("Searching official pages") : t("Find schemes")}</button>
         </form>
+        <p className="mt-4"><a className="link" href={officialList(form.state)} target="_blank" rel="noreferrer">{t("See all schemes on myScheme, the government's own list")}</a></p>
         <div className="mt-5" aria-live="polite">
           {find.isError && <Problem error={find.error} retry={() => find.mutate()} />}
           {find.data && (find.data.schemes.length === 0 ? <p>{t("No open scheme could be confirmed. Ask your block agriculture office.")}</p> : (

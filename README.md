@@ -83,6 +83,7 @@ npm run build   # type-check and bundle
 - Hindi and English are complete. Marathi, Punjabi, Bengali, Telugu, Tamil and Kannada ship with the main words, and longer text is translated by AI on first use, which needs `GEMINI_API_KEY`. These six have not been reviewed by native speakers.
 - The per-minute request limit is kept in each function's memory. Daily AI shares and the limits on sign-in codes are in the database.
 - Gemini's own accuracy on crop photos has not been measured.
+- State scheme search needs Google Search in the Gemini API, which the free plan may not allow. The page always links to the government's own list for the state.
 
 ## Data and credits
 
