@@ -1,37 +1,74 @@
 import { useMutation } from "@tanstack/react-query";
 import { Camera, ImageUp } from "lucide-react";
 import { useEffect, useState, type ChangeEvent } from "react";
-import { Diagnosis, type DiagnosisResult } from "@/components/Diagnosis";
+import { Diagnosis } from "@/components/Diagnosis";
 import { Stage } from "@/components/Stage";
-import { Problem } from "@/components/ui";
-import { cropById } from "@/data/crops";
-import { api } from "@/lib/api";
+import { Field, Problem } from "@/components/ui";
+import { CROPS, cropById } from "@/data/crops";
+import { LEAF_CROPS, type Crop } from "@/data/leafProblems";
+import { api, RequestError } from "@/lib/api";
+import { phoneScan, type DiagnosisResult, type SavedScan } from "@/lib/diagnosis";
+import { decide, type LeafCheck } from "@/lib/leafDecision";
+import { checkLeaf, loadLeafModel } from "@/lib/leafModel";
 import { useApp } from "@/state/app";
 
-const MAX_SIDE = 1280;
+const MAX_SIDE = 1024;
 
 /** Shrinks the photo on the phone, which saves mobile data and removes its location. */
-async function prepare(file: File): Promise<string> {
+async function prepare(file: File): Promise<HTMLCanvasElement> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
   if (!bitmap) throw new Error("The photo could not be read");
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const context = canvas.getContext("2d")!;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.82);
+  return canvas;
 }
 
+interface Request { photo: HTMLCanvasElement; crop: string; second?: boolean }
+interface Answer { scan: SavedScan; note?: string }
+
+const isLeafCrop = (id: string): id is Crop => id in LEAF_CROPS;
+
 export default function Scan() {
-  const { t, lang, farm } = useApp();
-  const [photo, setPhoto] = useState("");
+  const { t, lang, farm, user } = useApp();
+  const [crop, setCrop] = useState(farm?.crop ?? "");
+  const [photo, setPhoto] = useState<{ canvas: HTMLCanvasElement; url: string } | null>(null);
   const [readError, setReadError] = useState<unknown>(null);
+  const cropName = (id: string) => (isLeafCrop(id) ? LEAF_CROPS[id][0] : (cropById(id)?.name ?? ""));
+
+  const askGoogle = (canvas: HTMLCanvasElement, id: string) =>
+    api<DiagnosisResult>("/api/ai/diagnose", { body: { lang, crop: cropName(id), image: canvas.toDataURL("image/jpeg", 0.82).split(",")[1] } });
+
   const check = useMutation({
-    mutationFn: (image: string) => api<DiagnosisResult>("/api/ai/diagnose", { body: { lang, crop: farm ? cropById(farm.crop)?.name : "", image: image.split(",")[1] } }),
+    mutationFn: async ({ photo: canvas, crop: id, second }: Request): Promise<Answer> => {
+      // The phone's own model goes first. It is free, private and works offline.
+      let own: LeafCheck | null = null;
+      if (!id || isLeafCrop(id)) {
+        try { own = decide(await checkLeaf(canvas), isLeafCrop(id) ? id : null); } catch (error) { console.warn("Leaf model unavailable", error); }
+      }
+      if (own?.sure && !second) {
+        const scan = phoneScan(own.guesses, true);
+        if (user) void api("/api/history", { body: scan }).catch((error) => console.warn("Check not saved", error));
+        return { scan };
+      }
+      try { return { scan: await askGoogle(canvas, id) }; } catch (error) {
+        // An unsure "healthy" could stop a farmer from looking further, so it is never shown.
+        if (!own?.guesses.length || (!own.sure && own.guesses[0].id.endsWith("_healthy"))) throw error;
+        const limited = error instanceof RequestError && error.status === 429;
+        return { scan: phoneScan(own.guesses, own.sure), note: limited ? "Google's AI has reached its limit for now, so this answer is from the phone alone." : "Google's AI could not be reached, so this answer is from the phone alone." };
+      }
+    },
   });
   const { reset } = check;
   useEffect(() => reset, [reset]);
+  // Fetched early so that the check still works if the signal drops in the field.
+  useEffect(() => { void loadLeafModel().catch(() => undefined); }, []);
+  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
 
   const choose = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -40,9 +77,9 @@ export default function Scan() {
     setReadError(null);
     reset();
     try {
-      const image = await prepare(file);
-      setPhoto(image);
-      check.mutate(image);
+      const canvas = await prepare(file);
+      setPhoto({ canvas, url: canvas.toDataURL("image/jpeg", 0.82) });
+      check.mutate({ photo: canvas, crop });
     } catch (error) { setReadError(error); }
   };
   const picker = (label: string, Icon: typeof Camera, camera: boolean) => (
@@ -51,17 +88,37 @@ export default function Scan() {
       <input type="file" accept="image/*" capture={camera ? "environment" : undefined} className="sr-only" onChange={choose} disabled={check.isPending} />
     </label>
   );
+  const changeCrop = (id: string) => {
+    setCrop(id);
+    if (photo && !check.isPending) check.mutate({ photo: photo.canvas, crop: id });
+  };
+  const rest = CROPS.filter((item) => !isLeafCrop(item.id));
 
   return (
     <>
       <Stage scene="leaf" title={t("Check a sick plant")} lead={t("Hold the phone close to one affected leaf, in daylight, and keep it steady.")}>
         <div className="mt-7 flex flex-wrap gap-3">{picker("Take a photo", Camera, true)}{picker("Choose from phone", ImageUp, false)}</div>
       </Stage>
+      <div className="mb-6 max-w-sm">
+        <Field label={t("Which crop is in the photo?")} hint={t("Naming the crop makes the answer more accurate.")}>
+          <select className="field" value={crop} onChange={(event) => changeCrop(event.target.value)} disabled={check.isPending}>
+            <option value="">{t("I am not sure")}</option>
+            {(Object.keys(LEAF_CROPS) as Crop[]).map((id) => <option key={id} value={id}>{lang === "hi" ? LEAF_CROPS[id][1] : t(LEAF_CROPS[id][0])}</option>)}
+            {rest.map((item) => <option key={item.id} value={item.id}>{t(item.name)}</option>)}
+          </select>
+        </Field>
+      </div>
       <div className={`grid items-start gap-6 ${photo ? "lg:grid-cols-[22rem_1fr]" : ""}`}>
-        {photo && <img src={photo} alt={t("Your photo")} className="max-h-96 w-full rounded-lg border border-line object-cover" />}
+        {photo && <img src={photo.url} alt={t("Your photo")} className="max-h-96 w-full rounded-lg border border-line object-cover" />}
         <div aria-live="polite">
-          {readError ? <Problem error={readError} /> : check.isPending ? <p role="status" className="py-6 text-lg">{t("Looking at your photo. This takes a few seconds.")}</p> : check.isError ? <Problem error={check.error} retry={() => check.mutate(photo)} /> : check.data ? <Diagnosis result={check.data} /> : (
-            <p className="max-w-prose text-soft">{t("The photo goes to Google's AI for checking. Krishi Mitra does not store it.")}</p>
+          {readError ? <Problem error={readError} /> : check.isPending ? <p role="status" className="py-6 text-lg">{t("Looking at your photo. This takes a few seconds.")}</p> : check.isError ? <Problem error={check.error} retry={() => photo && check.mutate({ photo: photo.canvas, crop })} /> : check.data ? (
+            <div className="space-y-4">
+              {check.data.note && <p className="rounded border-2 border-sarson bg-surface p-4">{t(check.data.note)}</p>}
+              <Diagnosis scan={check.data.scan} />
+              {"by" in check.data.scan && photo && <button className="btn btn-plain" onClick={() => check.mutate({ photo: photo.canvas, crop, second: true })}>{t("Ask Google's AI as well")}</button>}
+            </div>
+          ) : (
+            <p className="max-w-prose text-soft">{t("Apple, grape, maize, chilli, potato and tomato leaves are checked on your phone. When the phone is not sure, or for other crops, the photo goes to Google's AI. Krishi Mitra does not store it.")}</p>
           )}
         </div>
       </div>

@@ -45,6 +45,16 @@ const SCHEMA = [
      result jsonb NOT NULL,
      created_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS scans_user_idx ON scans (user_id, id DESC)`,
+  `CREATE TABLE IF NOT EXISTS ai_usage (
+     day date NOT NULL,
+     who text NOT NULL,
+     task text NOT NULL,
+     used int NOT NULL DEFAULT 0,
+     PRIMARY KEY (day, who, task))`,
+  `CREATE TABLE IF NOT EXISTS ai_cache (
+     key text PRIMARY KEY,
+     value jsonb NOT NULL,
+     expires_at timestamptz NOT NULL)`,
 ];
 
 const connectionString = () => process.env.DATABASE_URL || process.env.POSTGRES_URL || "";

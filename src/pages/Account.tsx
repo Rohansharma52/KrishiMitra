@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Diagnosis, type DiagnosisResult } from "@/components/Diagnosis";
+import { Diagnosis } from "@/components/Diagnosis";
+import { useWords, type SavedScan } from "@/lib/diagnosis";
 import { Stage } from "@/components/Stage";
 import { Choices, Field, Loading, Problem } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
@@ -36,8 +37,9 @@ function Profile({ user }: { user: User }) {
 function History() {
   const { t, lang, user } = useApp();
   const client = useQueryClient();
+  const words = useWords();
   const key = ["history", user?.id];
-  const history = useQuery({ queryKey: key, queryFn: () => api<{ messages: unknown[]; scans: { id: string; result: DiagnosisResult; at: string }[] }>("/api/history") });
+  const history = useQuery({ queryKey: key, queryFn: () => api<{ messages: unknown[]; scans: { id: string; result: SavedScan; at: string }[] }>("/api/history") });
   if (history.isPending) return <Loading />;
   if (history.isError) return <Problem error={history.error} retry={() => history.refetch()} />;
   const { scans, messages } = history.data;
@@ -48,7 +50,7 @@ function History() {
   return (
     <>
       {scans.length === 0 ? <p>{t("Photos you check while signed in are listed here with their results.")} <Link className="link" to="/scan">{t("Check a sick plant")}</Link></p>
-        : <ul className="border-t border-line">{scans.map((scan) => <li key={scan.id}><details className="border-b border-line"><summary className="py-3"><strong>{scan.result.status === "healthy" ? t("Looks healthy") : scan.result.name}</strong>, {scan.result.crop} <span className="text-soft">{new Date(scan.at).toLocaleDateString(`${lang}-IN`, { day: "numeric", month: "long" })}</span></summary><div className="pb-4"><Diagnosis result={scan.result} /></div></details></li>)}</ul>}
+        : <ul className="border-t border-line">{scans.map((scan) => ({ ...scan, words: words(scan.result) })).map((scan) => <li key={scan.id}><details className="border-b border-line"><summary className="py-3"><strong>{scan.words.status === "healthy" ? t("Looks healthy") : scan.words.name}</strong>, {scan.words.crop} <span className="text-soft">{new Date(scan.at).toLocaleDateString(`${lang}-IN`, { day: "numeric", month: "long" })}</span></summary><div className="pb-4"><Diagnosis scan={scan.result} /></div></details></li>)}</ul>}
       {(scans.length > 0 || messages.length > 0) && <button className="btn btn-plain mt-4" onClick={() => void clear()}>{t("Delete history")}</button>}
     </>
   );

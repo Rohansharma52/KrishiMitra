@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { StateSelect } from "@/components/PlacePicker";
 import { Stage } from "@/components/Stage";
 import { Field, Loading, Problem } from "@/components/ui";
+import { commodityHindi } from "@/data/commodities";
 import { CROPS, MSP_SEASONS, type Crop } from "@/data/crops";
 import { placeName } from "@/data/indiaData";
 import { formatDay } from "@/lib/dates";
@@ -61,6 +62,7 @@ function Commodity({ group }: { group: CommodityGroup }) {
   const { t, lang } = useApp();
   const [open, setOpen] = useState(false);
   const [india, setIndia] = useState(false);
+  const name = group.crop ? t(group.crop.name) : lang === "hi" ? (commodityHindi(group.commodity) ?? group.commodity) : t(group.commodity);
   const national = useMandi({ commodity: india ? group.commodity : undefined });
   const msp = group.crop?.msp;
   const gap = msp ? group.average - msp.price : 0;
@@ -68,7 +70,7 @@ function Commodity({ group }: { group: CommodityGroup }) {
   return (
     <li className="border-b border-line">
       <button className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 rounded px-2 py-4 text-left hover:bg-sunk sm:grid-cols-[1.4fr_1fr_1fr]" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span><strong className="font-display text-lg">{group.crop ? t(group.crop.name) : group.commodity}</strong><span className="block text-sm text-soft">{group.crop && lang !== "en" ? `${group.commodity}, ` : ""}{t("{n} reports", { n: group.records.length })}</span></span>
+        <span><strong className="font-display text-lg">{name}</strong><span className="block text-sm text-soft">{name !== group.commodity ? `${group.commodity}, ` : ""}{t("{n} reports", { n: group.records.length })}</span></span>
         <span className="text-right sm:text-left"><strong className="font-display text-xl tabular-nums">{rupees(group.average)}</strong>{group.low !== group.high && <span className="block text-sm text-soft">{rupees(group.low)}–{rupees(group.high)}</span>}</span>
         {msp && <span className={`col-span-2 text-sm font-semibold sm:col-span-1 ${gap >= 0 ? "text-khet" : "text-laal"}`}>{t(gap >= 0 ? "{r} above the support price" : "{r} below the support price", { r: rupees(Math.abs(gap)) })}</span>}
       </button>
@@ -106,7 +108,7 @@ export default function Mandi() {
   const query = useDeferredValue(search.trim().toLowerCase());
   const feed = useMandi({ state });
   const groups = useMemo(() => groupByCommodity(feed.data?.records ?? []), [feed.data]);
-  const shown = groups.filter((group) => !query || [group.commodity, group.crop?.name, group.crop?.hi, ...group.records.map((record) => `${record.market} ${record.district} ${placeName(record.district, "hi")}`)].some((name) => name?.toLowerCase().includes(query)));
+  const shown = groups.filter((group) => !query || [group.commodity, commodityHindi(group.commodity), group.crop?.name, group.crop?.hi, ...group.records.map((record) => `${record.market} ${record.district} ${placeName(record.district, "hi")}`)].some((name) => name?.toLowerCase().includes(query)));
   const latest = groups.reduce((date, group) => (group.latest > date ? group.latest : date), "");
   return (
     <>

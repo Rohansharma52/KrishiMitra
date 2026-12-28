@@ -1,3 +1,4 @@
+import { commodityHindi } from "../src/data/commodities";
 import { describe, expect, it } from "vitest";
 import { FEED_STATE, normalise } from "../api/mandi";
 import { cropById, cropForCommodity, CROPS } from "@/data/crops";
@@ -39,4 +40,13 @@ describe("prices", () => {
   it("groups farm crops first", () => expect(groupByCommodity(records).map((group) => group.commodity)).toEqual(["Wheat", "Kinnow"]));
   it("matches district names with notes", () => expect(sameDistrict("Jalaun (Orai)", "Jalaun")).toBe(true));
   it("works out profit", () => expect(profit({ price: 2610, cost: 1264, yieldPerAcre: 14, acres: 2 })).toEqual({ income: 73080, spend: 35392, profit: 37688, perAcre: 18844 }));
+});
+
+describe("commodity names", () => {
+  it("shows Hindi for common vegetables, however the feed writes them", () => {
+    expect(commodityHindi("Brinjal")).toBe("बैंगन");
+    expect(commodityHindi("Bhindi(Ladies Finger)")).toBe("भिंडी");
+    expect(commodityHindi("Bhindi")).toBe("भिंडी");
+    expect(commodityHindi("Something new")).toBeUndefined();
+  });
 });

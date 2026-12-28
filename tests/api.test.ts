@@ -196,6 +196,58 @@ describe("AI", () => {
   });
 });
 
+describe("AI allowance", () => {
+  const finding = { status: "problem", crop: "Soybean", name: "Leaf spot", cause: "bacteria", severity: "low", certainty: "medium", summary: "s", signs: [], actions: [], prevention: [], alternatives: [{ name: "Rust", tell: "Rub the leaf" }] };
+  it("answers the same photo from the store instead of asking again", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "k");
+    const calls = upstream(() => ({ body: gemini(JSON.stringify(finding)) }));
+    const first = await call("ai/diagnose", { lang: "en", image: "AAAA" });
+    const second = await call("ai/diagnose", { lang: "en", image: "AAAA" });
+    expect(first.data.alternatives).toEqual(finding.alternatives);
+    expect(second.data).toEqual(first.data);
+    expect(calls).toHaveLength(1);
+    await call("ai/diagnose", { lang: "en", image: "BBBB" });
+    expect(calls).toHaveLength(2);
+  });
+  it("translates a sentence once for everybody", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "k");
+    const asked: string[][] = [];
+    upstream((_url, init) => {
+      const texts = JSON.parse(JSON.parse(String(init.body)).contents[0].parts[0].text) as string[];
+      asked.push(texts);
+      return { body: gemini(JSON.stringify(texts.map((text) => `mr:${text}`))) };
+    });
+    expect((await call("ai/translate", { lang: "mr", texts: ["One", "Two"] })).data.texts).toEqual(["mr:One", "mr:Two"]);
+    expect((await call("ai/translate", { lang: "mr", texts: ["Two", "Three", "One"] })).data.texts).toEqual(["mr:Two", "mr:Three", "mr:One"]);
+    expect(asked).toEqual([["One", "Two"], ["Three"]]);
+  });
+  it("stops one visitor at the daily share without stopping others", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "k");
+    upstream(() => ({ body: gemini("ok") }));
+    const ask = { lang: "en", messages: [{ role: "user", text: "Hello" }] };
+    const { cookie } = await call("ai/chat", ask);
+    expect(cookie).toMatch(/^km_guest=/);
+    await sql("UPDATE ai_usage SET used = 30 WHERE who LIKE 'guest:%'");
+    const stopped = await call("ai/chat", ask, { cookie });
+    expect([stopped.status, stopped.data.error.code]).toEqual([429, "daily_limit"]);
+    expect((await call("ai/chat", ask)).status).toBe(200);
+    // A made-up cookie is not trusted, so it cannot be used to spend somebody else's share.
+    expect((await call("ai/chat", ask, { cookie: "km_guest=someone.else" })).cookie).toMatch(/^km_guest=/);
+  });
+});
+
+describe("checks made on the phone", () => {
+  const scan = { by: "phone", crop: "tomato", guesses: [{ id: "tomato_late_blight", share: 0.94 }], sure: true };
+  it("are saved for signed-in farmers only, and only in the expected form", async () => {
+    await sql("DELETE FROM otp_codes");
+    expect((await call("history", scan)).status).toBe(401);
+    const { cookie } = await signIn("scan@example.com");
+    expect((await call("history", scan, { cookie })).status).toBe(201);
+    expect((await call("history", { ...scan, guesses: [{ id: "<b>x</b>", share: 1 }] }, { cookie })).status).toBe(400);
+    expect((await call("history", undefined, { cookie })).data.scans.map((item: { result: unknown }) => item.result)).toEqual([scan]);
+  });
+});
+
 describe("mandi", () => {
   it("passes filters on, cleans rows and lets the CDN cache them", async () => {
     const calls = upstream(() => ({ body: { total: 2, records: [{ state: "Chattisgarh", district: "Surajpur", market: "Surajpur APMC", commodity: "Sugarcane", variety: "x", arrival_date: "28/12/2026", min_price: 430, max_price: 430, modal_price: 430 }, {}] } }));
