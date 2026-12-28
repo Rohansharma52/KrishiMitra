@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { ApiError, isProduction, type ApiRequest, type ApiResponse } from "./http.js";
 import { sql } from "./db.js";
 
@@ -44,6 +44,18 @@ function writeCookie(res: ApiResponse, value: string, maxAge: number) {
   const secure = isProduction() ? "; Secure" : "";
   res.setHeader("Set-Cookie", `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`);
 }
+const GUEST = "km_guest";
+const readCookie = (req: ApiRequest, name: string) => new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(String(req.headers.cookie ?? ""))?.[1] ?? "";
+
+/** A random, signed number for a visitor without an account. It only counts AI calls and says nothing about the person. */
+export function guestId(req: ApiRequest, res: ApiResponse): string {
+  const [id, signature] = readCookie(req, GUEST).split(".");
+  if (id && signature && safeEqual(signature, sign(id))) return id;
+  const fresh = randomUUID();
+  res.setHeader("Set-Cookie", `${GUEST}=${fresh}.${sign(fresh)}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE_S}${isProduction() ? "; Secure" : ""}`);
+  return fresh;
+}
+
 export const startSession = (res: ApiResponse, userId: string) => writeCookie(res, createToken(userId), MAX_AGE_S);
 export const endSession = (res: ApiResponse) => writeCookie(res, "", 0);
 

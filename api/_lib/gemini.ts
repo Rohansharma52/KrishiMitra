@@ -89,7 +89,7 @@ export async function generate(options: GenerateOptions): Promise<{ text: string
       }
     }
   }
-  if (quota) throw new ApiError(429, "ai_quota", "The free AI limit is used up for now. Please try again in a minute.");
+  if (quota) throw new ApiError(429, "ai_quota", "The free AI limit is used up for now. Please try again later.");
   throw new ApiError(502, "ai_failed", "The AI could not answer. Please try again.");
 }
 

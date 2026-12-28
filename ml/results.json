@@ -1,0 +1,99 @@
+{
+ "temperature": 0.75,
+ "sure": {
+  "any": null,
+  "known": 0.82
+ },
+ "tests": {
+  "lab_any": {
+   "photos": 2202,
+   "right": 98.1,
+   "top3": 100.0,
+   "answered": 0.0,
+   "sure_photos": 0,
+   "sure_right": null
+  },
+  "lab_known": {
+   "photos": 2037,
+   "right": 98.3,
+   "top3": 100.0,
+   "answered": 94.3,
+   "sure_photos": 1920,
+   "sure_right": 99.5
+  },
+  "lab_crops": {
+   "apple": [
+    296,
+    100.0
+   ],
+   "grape": [
+    277,
+    99.6
+   ],
+   "maize": [
+    320,
+    96.6
+   ],
+   "pepper": [
+    160,
+    97.5
+   ],
+   "potato": [
+    184,
+    100.0
+   ],
+   "tomato": [
+    800,
+    97.8
+   ]
+  },
+  "field_any": {
+   "photos": 236,
+   "right": 72.5,
+   "top3": 95.3,
+   "answered": 0.0,
+   "sure_photos": 0,
+   "sure_right": null
+  },
+  "field_known": {
+   "photos": 177,
+   "right": 76.3,
+   "top3": 97.2,
+   "answered": 52.0,
+   "sure_photos": 92,
+   "sure_right": 84.8
+  },
+  "field_crops": {
+   "apple": [
+    29,
+    82.8
+   ],
+   "grape": [
+    20,
+    100.0
+   ],
+   "maize": [
+    26,
+    69.2
+   ],
+   "pepper": [
+    17,
+    94.1
+   ],
+   "potato": [
+    16,
+    62.5
+   ],
+   "tomato": [
+    69,
+    68.1
+   ]
+  }
+ },
+ "browser_field_known": {
+  "photos": 177,
+  "right": 73.4,
+  "sure_photos": 93,
+  "sure_right": 82.8
+ }
+}

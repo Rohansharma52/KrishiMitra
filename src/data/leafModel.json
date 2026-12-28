@@ -1,0 +1,42 @@
+{
+ "file": "/models/leaf-v1.bin",
+ "classes": [
+  "apple_scab",
+  "apple_black_rot",
+  "apple_rust",
+  "apple_healthy",
+  "grape_black_rot",
+  "grape_esca",
+  "grape_leaf_blight",
+  "grape_healthy",
+  "maize_gray_leaf_spot",
+  "maize_rust",
+  "maize_leaf_blight",
+  "maize_healthy",
+  "pepper_bacterial_spot",
+  "pepper_healthy",
+  "potato_early_blight",
+  "potato_late_blight",
+  "potato_healthy",
+  "tomato_bacterial_spot",
+  "tomato_early_blight",
+  "tomato_late_blight",
+  "tomato_leaf_mold",
+  "tomato_septoria",
+  "tomato_spider_mites",
+  "tomato_target_spot",
+  "tomato_yellow_curl",
+  "tomato_mosaic",
+  "tomato_healthy",
+  "other_plant"
+ ],
+ "temperature": 0.75,
+ "sure": {
+  "any": null,
+  "known": 0.82
+ },
+ "ownCrop": 0.3,
+ "tests": {
+  "field_sure": 83
+ }
+}

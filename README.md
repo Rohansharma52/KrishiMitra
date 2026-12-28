@@ -12,7 +12,8 @@ Live: https://sahayak-ai-sandy.vercel.app
 | Today, My farm | FAO-56 daily soil water balance using reference evapotranspiration and rain from Open-Meteo |
 | Mandi | Daily reports from data.gov.in, compared with the government support price (MSP) |
 | Weather | Open-Meteo forecast. Warnings and the spraying window are computed from it |
-| Ask, Check crop | Gemini, with the farm, crop stage and forecast as context |
+| Check crop | [Our own model](ml/README.md), running on the phone, for six crops. Gemini when it is not sure and for other crops |
+| Ask | Gemini, with the farm, crop stage and forecast as context |
 | Schemes | A checked list of central schemes, plus a state search that must cite its sources |
 | Sign in | One-time code by email or SMS |
 
@@ -44,6 +45,9 @@ flowchart LR
 - **Sign-in codes** are stored hashed, expire in 5 minutes, allow 5 attempts, work once, and are limited per address and per IP. Sessions are signed, HTTP-only cookies.
 - **Keys stay on the server.** The browser never receives one.
 - **AI output is checked** against a schema before it is shown. Scheme results without a source are rejected, and only government links are kept.
+- **Many users, one free AI limit.** Leaf photos are answered on the phone first. Identical photos, translations and scheme searches are answered from Postgres. Each person has a daily share, counted in Postgres, so one cannot use up everyone's. When the limit is reached the phone's own answer is shown and marked as such.
+- **Accuracy is measured and shown.** On field photos the leaf model had never seen, it is right 73.4% of the time, and 82.8% when it answers alone. On laboratory photos it reaches 98.3%, which says little about a real field.
+- **Works offline.** After the first visit the app opens and checks leaves without a signal. Prices and weather are never served from the store.
 - **Model names are configurable**, because Google retires them. Several are tried in order.
 
 ## Run it
@@ -77,7 +81,8 @@ npm run build   # type-check and bundle
 - Mandi coverage depends on which markets reported that day.
 - Support prices and scheme rules are kept in `src/data` and need an update when the government changes them.
 - Hindi and English are complete. Marathi, Punjabi, Bengali, Telugu, Tamil and Kannada ship with the main words, and longer text is translated by AI on first use, which needs `GEMINI_API_KEY`. These six have not been reviewed by native speakers.
-- The per-minute request limit is kept in each function's memory. The limits on sign-in codes are in the database.
+- The per-minute request limit is kept in each function's memory. Daily AI shares and the limits on sign-in codes are in the database.
+- Gemini's own accuracy on crop photos has not been measured.
 
 ## Data and credits
 
