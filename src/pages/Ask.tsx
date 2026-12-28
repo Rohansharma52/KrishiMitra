@@ -36,10 +36,13 @@ export default function Ask() {
     const facts = [`Date ${today()}`];
     if (place) facts.push(`place ${place.district}, ${place.state}`);
     if (farm) facts.push(`crop ${cropById(farm.crop)?.name}, sown ${farm.sowDate}, ${farm.acres} acres, ${farm.soil} soil, ${farm.method} irrigation, last irrigated ${farm.lastIrrigated}`);
+    const soil = user?.profile?.soilTest;
+    if (user?.profile) facts.push(`farming type ${user.profile.farming}, total land ${user.profile.landAcres} acres`);
+    if (soil && Object.values(soil).some((value) => value !== null)) facts.push(`soil test (kg/ha) pH ${soil.ph ?? "?"}, N ${soil.n ?? "?"}, P ${soil.p ?? "?"}, K ${soil.k ?? "?"}`);
     if (farm && plan) facts.push(`watering advice "${adviceText(plan, farm, (s, v) => s.replace(/\{(\w+)\}/g, (all, k) => String(v?.[k] ?? all)), "en").title}"`);
     if (weather.data) facts.push(`next days max °C ${weather.data.days.slice(0, 4).map((day) => day.max).join("/")}, rain mm ${weather.data.days.slice(0, 4).map((day) => Math.round(day.rainMm)).join("/")}`);
-    return facts.join("; ").slice(0, 600);
-  }, [farm, place, plan, weather.data]);
+    return facts.join("; ").slice(0, 900);
+  }, [farm, place, plan, weather.data, user?.profile]);
 
   const send = async (question: string, aloud = false, previous = messages) => {
     const content = question.trim().slice(0, 1000);

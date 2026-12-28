@@ -25,6 +25,13 @@ describe("Hindi", () => {
     expect(texts.filter((text) => !(text in hi))).toEqual([]);
   });
 
+  it("covers the registration and every reason a scheme can give", () => {
+    const listed = readFileSync("src/pages/Register.tsx", "utf8").split("function Details")[0];
+    const texts = [...listed.matchAll(/, "([A-Z][^"]+)"[\],]/g), ...listed.matchAll(/\["([A-Z][a-z][^"]+)"/g), ...readFileSync("src/lib/eligibility.ts", "utf8").matchAll(/reason: "([^"]+)"/g)].map((match) => match[1]);
+    expect(texts.length).toBeGreaterThan(25);
+    expect(texts.filter((text) => !(text in hi))).toEqual([]);
+  });
+
   it("covers the errors a user can meet", () => {
     const thrown = [...code("api").matchAll(/ApiError\((?!400, "invalid|404|405)\d+, "\w+", "([^"]+)"/g)].map((match) => match[1]);
     expect(thrown.length).toBeGreaterThan(8);

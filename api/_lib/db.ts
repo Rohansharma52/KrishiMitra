@@ -17,6 +17,7 @@ const SCHEMA = [
      lang text NOT NULL DEFAULT 'hi',
      created_at timestamptz NOT NULL DEFAULT now(),
      CHECK (phone IS NOT NULL OR email IS NOT NULL))`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS profile jsonb`,
   `CREATE TABLE IF NOT EXISTS otp_codes (
      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
      identifier text NOT NULL,

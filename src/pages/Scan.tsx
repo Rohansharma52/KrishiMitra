@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { Camera, ImageUp } from "lucide-react";
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Diagnosis } from "@/components/Diagnosis";
 import { Stage } from "@/components/Stage";
 import { Field, Problem } from "@/components/ui";
@@ -64,6 +64,8 @@ export default function Scan() {
       }
     },
   });
+  const results = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (photo) results.current?.scrollIntoView({ block: "start" }); }, [photo]);
   const { reset } = check;
   useEffect(() => reset, [reset]);
   // Fetched early so that the check still works if the signal drops in the field.
@@ -108,11 +110,11 @@ export default function Scan() {
           </select>
         </Field>
       </div>
-      <div className={`grid items-start gap-6 ${photo ? "lg:grid-cols-[22rem_1fr]" : ""}`}>
-        {photo && <img src={photo.url} alt={t("Your photo")} className="max-h-96 w-full rounded-lg border border-line object-cover" />}
+      <div ref={results} className={`grid scroll-mt-24 items-start gap-6 ${photo ? "lg:grid-cols-[22rem_1fr]" : ""}`}>
+        {photo && <div className={`overflow-hidden rounded-lg border border-line ${check.isPending ? "scanning" : ""}`}><img src={photo.url} alt={t("Your photo")} className="max-h-96 w-full object-cover" /></div>}
         <div aria-live="polite">
           {readError ? <Problem error={readError} /> : check.isPending ? <p role="status" className="py-6 text-lg">{t("Looking at your photo. This takes a few seconds.")}</p> : check.isError ? <Problem error={check.error} retry={() => photo && check.mutate({ photo: photo.canvas, crop })} /> : check.data ? (
-            <div className="space-y-4">
+            <div className="result space-y-4">
               {check.data.note && <p className="rounded border-2 border-sarson bg-surface p-4">{t(check.data.note)}</p>}
               <Diagnosis scan={check.data.scan} />
               {"by" in check.data.scan && photo && <button className="btn btn-plain" onClick={() => check.mutate({ photo: photo.canvas, crop, second: true })}>{t("Ask Google's AI as well")}</button>}

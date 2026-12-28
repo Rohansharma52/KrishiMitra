@@ -1,21 +1,25 @@
 import { useMutation } from "@tanstack/react-query";
-import { ExternalLink, Phone } from "lucide-react";
+import { ChevronDown, ExternalLink, Phone } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { StateSelect } from "@/components/PlacePicker";
 import { Stage } from "@/components/Stage";
 import { Field, Listen, Problem } from "@/components/ui";
 import { SCHEMES, SCHEMES_CHECKED } from "@/data/schemes";
 import { api } from "@/lib/api";
 import { formatDay } from "@/lib/dates";
+import { fit, type Fit } from "@/lib/eligibility";
 import { useApp } from "@/state/app";
 
 interface Found { schemes: { name: string; benefit: string; eligibility: string; apply: string; link: string }[]; sources: { title: string; url: string }[]; checkedOn: string }
 
-function Entry({ name, benefit, who, how, link, phone }: { name: string; benefit: string; who: string; how: string; link?: string; phone?: string }) {
+const VERDICTS = { likely: ["You may qualify", "bg-khet text-surface"], ask: ["Ask first", "bg-sarson text-on-sarson"], unlikely: ["Probably not for you", "bg-sunk text-ink"] } as const;
+
+function Entry({ name, benefit, who, how, link, phone, fits }: { name: string; benefit: string; who: string; how: string; link?: string; phone?: string; fits?: Fit | null }) {
   const { t } = useApp();
   return (
     <details className="group border-b border-line">
-      <summary className="list-none py-4 [&::-webkit-details-marker]:hidden"><strong className="font-display text-lg">{name}</strong><span className="block max-w-prose">{benefit}</span></summary>
+      <summary className="list-none py-4 [&::-webkit-details-marker]:hidden"><span className="flex items-start justify-between gap-4"><span className="min-w-0"><strong className="font-display text-lg">{name}</strong><span className="block max-w-prose">{benefit}</span>{fits && <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><span className={`choice rounded-full px-3 pb-0.5 text-sm font-semibold ${VERDICTS[fits.verdict][1]}`}>{t(VERDICTS[fits.verdict][0])}</span><span className="text-sm">{t(fits.reason, fits.values)}</span></span>}</span><ChevronDown className="mt-1 shrink-0 transition-transform duration-300 group-open:rotate-180" size={24} aria-hidden /></span></summary>
       <div className="max-w-prose space-y-3 pb-5">
         {who && <p><strong className="block">{t("Who can apply")}</strong>{who}</p>}
         {how && <p><strong className="block">{t("How to apply")}</strong>{how}</p>}
@@ -34,8 +38,11 @@ const officialList = (state: string) =>
   /islands|nicobar|dadra|daman|ladakh|lakshadweep|puducherry|chandigarh/i.test(state) || !state ? "https://www.myscheme.gov.in/" : `https://www.myscheme.gov.in/search/state/${encodeURIComponent(state)}`;
 
 export default function Schemes() {
-  const { t, lang, place, farm } = useApp();
-  const [form, setForm] = useState({ state: place?.state ?? "", category: "General", farmerType: "Crops", landAcres: String(farm?.acres ?? ""), need: "" });
+  const { t, lang, place, farm, user } = useApp();
+  const farmer = user?.profile ?? null;
+  const ranked = SCHEMES.map((scheme) => ({ scheme, fits: farmer && fit(scheme.id, farmer, new Date().getFullYear()) }))
+    .sort((a, b) => (a.fits && b.fits ? ["likely", "ask", "unlikely"].indexOf(a.fits.verdict) - ["likely", "ask", "unlikely"].indexOf(b.fits.verdict) : 0));
+  const [form, setForm] = useState({ state: place?.state ?? "", category: farmer?.category || "General", farmerType: farmer?.farming ?? "Crops", landAcres: String(farmer?.landAcres ?? farm?.acres ?? ""), need: "" });
   const find = useMutation({ mutationFn: () => api<Found>("/api/ai/schemes", { body: { ...form, landAcres: Number(form.landAcres) || 0, lang } }) });
   const set = (change: Partial<typeof form>) => setForm((current) => ({ ...current, ...change }));
   const select = (key: "category" | "farmerType", options: string[]) => <select className="field" value={form[key]} onChange={(event) => set({ [key]: event.target.value })}>{options.map((option) => <option key={option} value={option}>{t(option)}</option>)}</select>;
@@ -45,7 +52,8 @@ export default function Schemes() {
       <section>
         <h2>{t("Central schemes")}</h2>
         <p className="mb-2 text-sm text-soft">{t("Checked on {date}. Rules change, so confirm on the official site.", { date: formatDay(SCHEMES_CHECKED, lang, { day: "numeric", month: "long", year: "numeric" }) })}</p>
-        <div className="border-t border-line">{SCHEMES.map((scheme) => <Entry key={scheme.id} name={lang === "hi" ? scheme.hi : scheme.name} benefit={t(scheme.benefit)} who={t(scheme.who)} how={t(scheme.how)} link={scheme.link} phone={scheme.phone} />)}</div>
+        {farmer ? <p className="mb-4 max-w-prose rounded bg-sunk p-4">{t("Sorted with your details. This is a first check of the main rules. The office decides.")} <Link className="link" to="/register">{t("Edit my details")}</Link></p> : <p className="mb-4 max-w-prose rounded bg-sunk p-4">{t("Add your details to see which schemes may fit you.")} <Link className="link" to={user ? "/register" : "/sign-in"}>{user ? t("Add my details") : t("Sign in")}</Link></p>}
+        <div className="border-t border-line">{ranked.map(({ scheme, fits }) => <Entry key={scheme.id} fits={fits} name={lang === "hi" ? scheme.hi : scheme.name} benefit={t(scheme.benefit)} who={t(scheme.who)} how={t(scheme.how)} link={scheme.link} phone={scheme.phone} />)}</div>
       </section>
       <section className="panel mt-10 p-5">
         <h2>{t("Find schemes from your state")}</h2>

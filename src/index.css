@@ -21,7 +21,7 @@
   }
   * { @apply border-line; }
   html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-paper font-sans text-base text-ink antialiased; }
+  body { @apply bg-paper font-sans text-base text-ink antialiased; overflow-wrap: break-word; }
   h1, h2, h3 { @apply font-display font-bold; text-wrap: balance; }
   h1 { @apply text-2xl; }
   h2 { @apply text-xl; }
@@ -40,6 +40,12 @@
   .btn-plain { @apply border-2 border-line bg-surface hover:border-neel; }
   .btn-quiet { @apply px-3 text-neel hover:bg-sunk; }
   .btn-glass { @apply border border-white/35 bg-white/10 text-white backdrop-blur-md hover:bg-white/25; }
+  select.field { @apply appearance-none truncate pr-11; background: rgb(var(--surface)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23688075' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 1rem center; }
+  select.field:disabled { @apply cursor-not-allowed opacity-60; }
+  select.field, input.field { padding-top: 0.22em; }
+  .choice { padding-top: 0.2em; }
+  .dock-label { @apply max-w-full text-center leading-none; }
+  .bar-text { padding-top: 0.24em; line-height: 1.25; }
   .field { @apply min-h-[52px] w-full rounded border-2 border-line bg-surface px-4 text-ink placeholder:text-soft hover:border-soft focus:border-neel; }
   .panel { @apply rounded-lg border border-line bg-surface; }
   .link { @apply font-semibold text-neel underline decoration-2 underline-offset-4 hover:decoration-sarson; }
@@ -54,6 +60,67 @@
   .stage-shade { background: linear-gradient(to top, rgb(4 22 22 / .82), rgb(4 22 22 / .38) 46%, rgb(4 22 22 / .1) 74%, rgb(4 22 22 / .34)), linear-gradient(to right, rgb(4 22 22 / .5), transparent 62%); }
 }
 
+/* ---------- Motion. Everything here answers a scroll, a tap or a change. ---------- */
+.site-bar { view-transition-name: site-bar; transition: translate 320ms cubic-bezier(.2, .8, .2, 1); }
+.site-bar[data-away]:not(:focus-within) { translate: 0 calc(-100% - 4rem); }
+.nav-pill { view-transition-name: nav-pill; }
+.dock-pill { view-transition-name: dock-pill; }
+::view-transition-group(nav-pill), ::view-transition-group(dock-pill) { animation-duration: 380ms; animation-timing-function: cubic-bezier(.3, 1.35, .5, 1); z-index: 60; }
+
+.word { display: inline-block; max-width: 100%; animation: word 620ms cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes word { from { opacity: 0; translate: 0 .55em; rotate: 3deg; filter: blur(6px); } }
+
+.unfold { transform-origin: bottom; animation: unfold 260ms cubic-bezier(.2, .9, .3, 1.1) backwards; }
+@keyframes unfold { from { opacity: 0; scale: .96; translate: 0 14px; } }
+
+.mic { position: relative; }
+.mic::after { content: ""; position: absolute; inset: -4px; border-radius: 999px; border: 2px solid rgb(var(--sarson)); animation: ring 3.2s ease-out infinite; }
+@keyframes ring { 0%, 55% { opacity: 0; scale: 1; } 60% { opacity: .8; } 100% { opacity: 0; scale: 1.5; } }
+
+/* The scene sinks behind the page, and windows open, as the page is scrolled. */
+@supports (animation-timeline: view()) {
+  .stage > canvas { animation: sink linear both; animation-timeline: view(); animation-range: exit; }
+  @keyframes sink { to { translate: 0 22%; scale: 1.12; } }
+  .window { animation: open linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  @keyframes open { from { scale: .9; translate: 0 34px; } }
+}
+
+/* Lists that open grow to their real height where the browser can do it. */
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content { block-size: 0; overflow: clip; overflow-clip-margin: 6px; transition: block-size 340ms cubic-bezier(.2, .8, .2, 1), content-visibility 340ms allow-discrete; }
+  details[open]::details-content { block-size: auto; }
+}
+
+/* Registration steps. */
+.step-dot { padding-top: .14em; position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 999px; border: 2px solid rgb(var(--line)); background: rgb(var(--surface)); font-weight: 700; transition: background-color 300ms, border-color 300ms, color 300ms, scale 420ms cubic-bezier(.3, 1.6, .5, 1); }
+.step[data-state="now"] .step-dot { border-color: rgb(var(--sarson)); background: rgb(var(--sarson)); color: rgb(var(--on-sarson)); scale: 1.1; }
+.step-dot > svg { translate: 0 -.07em; }
+.step[data-state="done"] .step-dot { border-color: rgb(var(--khet)); background: rgb(var(--khet)); color: rgb(var(--surface)); }
+.step:not(:last-child)::before, .step:not(:last-child)::after { content: ""; position: absolute; background: rgb(var(--line)); top: calc(1.25rem - 1px); left: 50%; width: 100%; height: 3px; }
+.step:not(:last-child)::after { background: rgb(var(--khet)); scale: 0 1; transform-origin: left; transition: scale 480ms cubic-bezier(.4, 0, .2, 1); }
+.step[data-state="done"]:not(:last-child)::after { scale: 1 1; }
+@media (min-width: 1024px) {
+  .step:not(:last-child) { padding-bottom: .75rem; }
+  .step:not(:last-child)::before, .step:not(:last-child)::after { top: 1.6rem; left: calc(1.25rem - 1.5px); width: 3px; height: 100%; }
+  .step:not(:last-child)::after { scale: 1 0; transform-origin: top; }
+}
+.step-body { animation: step-in 420ms cubic-bezier(.2, .8, .2, 1) backwards; }
+.step-back { animation-name: step-in-back; }
+@keyframes step-in { from { opacity: 0; translate: 48px 0; } }
+@keyframes step-in-back { from { opacity: 0; translate: -48px 0; } }
+.plant .stem { transition: stroke-dashoffset 900ms cubic-bezier(.3, .8, .3, 1); }
+.plant .leaf { transition: scale 800ms cubic-bezier(.3, 1.5, .5, 1) 260ms; }
+
+/* The photo is read by a line of light while the leaf is checked. */
+.scanning { position: relative; overflow: hidden; }
+.scanning::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgb(255 194 26 / .16) 1px, transparent 1px) 0 0 / 100% 22px, linear-gradient(90deg, rgb(255 194 26 / .16) 1px, transparent 1px) 0 0 / 22px 100%, rgb(4 22 22 / .28); }
+.scanning::after { content: ""; position: absolute; inset-inline: 0; top: 0; z-index: 2; height: 34%; border-bottom: 3px solid rgb(var(--sarson)); background: linear-gradient(transparent, rgb(255 194 26 / .38)); animation: scan 1.7s cubic-bezier(.5, 0, .5, 1) infinite alternate; }
+@keyframes scan { from { translate: 0 -100%; } to { translate: 0 194%; } }
+.result { animation: result 520ms cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes result { from { opacity: 0; clip-path: inset(0 0 100% 0); translate: 0 -10px; } to { clip-path: inset(0); } }
+
+.still *, .still *::before, .still *::after { animation: none !important; transition-duration: 0.01ms !important; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
 
 @media (prefers-reduced-motion: reduce) {

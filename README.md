@@ -15,13 +15,18 @@ Live: https://sahayak-ai-sandy.vercel.app
 | Check crop | [Our own model](ml/README.md), running on the phone, for six crops. Gemini when it is not sure and for other crops |
 | Ask | Gemini, with the farm, crop stage and forecast as context |
 | Schemes | A checked list of central schemes, plus a state search that must cite its sources |
-| Sign in | One-time code by email or SMS |
+| Sign in | One-time code by email or SMS, then a five-step farmer registration |
+| My details | Matched with the main published rules of eight central schemes, on the device, with the reason shown |
 
 When a source is down, the page says so. It never fills the gap with sample data.
 
 ## The moving backgrounds
 
 Each page has its own scene, drawn on a canvas in `src/scenes` without images or a graphics library. They show real state: the sky follows the hour and the live weather, wind bends the crop, the blue in the soil is the water left in the plan, and the calendar wheel is drawn from the crop data. A scene draws only while it is on screen, lowers its own resolution on slow phones, and becomes a still picture when motion is off in the system or in Settings.
+
+## Motion
+
+Interface motion is CSS first: scroll-driven animation, view transitions and height animation where the browser has them, and plain behaviour where it does not. It answers a scroll, a tap or a change, and all of it stops when motion is off in the system or in Settings.
 
 ## Architecture
 
@@ -43,6 +48,7 @@ flowchart LR
 
 - **Works without an account.** The farm lives on the device. Signing in uploads it and brings it to other devices.
 - **Sign-in codes** are stored hashed, expire in 5 minutes, allow 5 attempts, work once, and are limited per address and per IP. Sessions are signed, HTTP-only cookies.
+- **Only details that change an answer are asked.** No Aadhaar, bank or land record numbers. Social category is used only for scheme search and may be left out. Name, age, gender and category are never sent to the chat AI. Deleting the account deletes everything.
 - **Keys stay on the server.** The browser never receives one.
 - **AI output is checked** against a schema before it is shown. Scheme results without a source are rejected, and only government links are kept.
 - **Many users, one free AI limit.** Leaf photos are answered on the phone first. Identical photos, translations and scheme searches are answered from Postgres. Each person has a daily share, counted in Postgres, so one cannot use up everyone's. When the limit is reached the phone's own answer is shown and marked as such.

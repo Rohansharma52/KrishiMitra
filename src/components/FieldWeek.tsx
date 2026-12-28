@@ -20,7 +20,7 @@ export function FieldWeek({ days, plan }: { days: Day[]; plan?: IrrigationPlan |
         const left = water ? Math.max(0, Math.min(100, Math.round((1 - water.depletionMm / water.limitMm) * 100))) : null;
         return (
           <li key={day.date} className="relative flex min-w-0 flex-col items-center border-l border-white/15 pt-3 text-center first:border-l-0">
-            <span className="w-full truncate px-0.5 text-sm font-semibold">{index === 0 ? t("Today") : formatDay(day.date, lang, { weekday: "short" })}</span>
+            <span className="w-full truncate text-[clamp(0.625rem,2.9vw,0.9375rem)] font-semibold leading-[1.4]">{index === 0 ? t("Today") : formatDay(day.date, lang, { weekday: "short" })}</span>
             <span className="my-1" title={t(sky(day.code).label)}><SkyIcon code={day.code} /><span className="sr-only">{t(sky(day.code).label)}</span></span>
             <span className="font-display text-lg font-bold leading-none">{day.max}°</span>
             <span className="text-sm text-white/75 print:text-black">{day.min}°</span>

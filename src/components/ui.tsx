@@ -35,15 +35,16 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export function Choices<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void }) {
+export function Choices<T extends string>({ label, value, options, onChange, required, hint }: { label: string; required?: boolean; hint?: string; value: T | "" | null; options: readonly (readonly [T, string])[]; onChange: (value: T) => void }) {
   const name = useId();
   return (
     <fieldset>
-      <legend className="mb-1 font-semibold">{label}</legend>
+      <legend className="mb-1.5 font-semibold">{label}</legend>
+      {hint && <p className="-mt-1 mb-2 text-sm text-soft">{hint}</p>}
       <div className="flex flex-wrap gap-2">
         {options.map(([key, text]) => (
-          <label key={key} className="flex min-h-[48px] items-center rounded-full border-2 border-line bg-surface px-5 hover:border-soft has-[:checked]:border-neel has-[:checked]:bg-neel has-[:checked]:text-on-neel has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-neel">
-            <input type="radio" className="sr-only" name={name} checked={value === key} onChange={() => onChange(key)} />
+          <label key={key} className="choice relative flex min-h-[48px] items-center rounded-full border-2 border-line bg-surface px-5 transition-colors duration-200 hover:border-soft has-[:checked]:border-neel has-[:checked]:bg-neel has-[:checked]:text-on-neel has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-neel">
+            <input type="radio" className="sr-only" name={name} required={required} checked={value === key} onChange={() => onChange(key)} />
             {text}
           </label>
         ))}

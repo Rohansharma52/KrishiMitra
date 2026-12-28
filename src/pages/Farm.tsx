@@ -6,6 +6,7 @@ import { LocateButton, PlaceFields } from "@/components/PlacePicker";
 import { Stage } from "@/components/Stage";
 import { Choices, Field, Listen, Loading, Problem } from "@/components/ui";
 import { cropById, FARM_CROPS } from "@/data/crops";
+import { METHODS, SOILS } from "@/data/farming";
 import { placeName } from "@/data/indiaData";
 import { adviceText } from "@/lib/advice";
 import { errorText } from "@/lib/api";
@@ -16,8 +17,6 @@ import { useApp, type Place } from "@/state/app";
 import { useFarmPlan } from "@/state/useFarmPlan";
 import { sceneInput } from "@/state/useSceneInput";
 
-const SOILS = [["loamy", "Loam"], ["clay", "Clay"], ["black", "Black soil"], ["sandy", "Sandy"]] as const satisfies readonly (readonly [Soil, string])[];
-const METHODS = [["flood", "Flood or furrow"], ["sprinkler", "Sprinkler"], ["drip", "Drip"]] as const satisfies readonly (readonly [Method, string])[];
 
 function FarmForm({ onDone }: { onDone: () => void }) {
   const { t, farm, place, saveFarm } = useApp();
