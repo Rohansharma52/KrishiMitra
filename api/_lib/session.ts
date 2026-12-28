@@ -68,8 +68,9 @@ export interface User extends Record<string, unknown> {
   district: string;
   village: string;
   lang: string;
+  profile: unknown;
 }
-export const USER_COLUMNS = "id, phone, email, name, state, district, village, lang";
+export const USER_COLUMNS = "id, phone, email, name, state, district, village, lang, profile";
 
 export async function currentUser(req: ApiRequest): Promise<User | null> {
   const match = req.headers.cookie?.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));

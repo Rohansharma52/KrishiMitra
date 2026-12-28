@@ -129,6 +129,17 @@ describe("saved data", () => {
     expect((await call("farm", undefined, { cookie: b.cookie })).data.farm).toBeNull();
     expect((await call("farm", { ...data, acres: -1 }, { cookie: a.cookie, method: "PUT" })).status).toBe(400);
   });
+  it("keeps farmer details, checks them, and lets them be changed one by one", async () => {
+    await sql("DELETE FROM otp_codes");
+    const { cookie, data: signed } = await signIn("details@example.com");
+    expect(signed.user.profile).toBeNull();
+    const profile = { gender: "female", birthYear: 1985, category: "OBC", tenure: "own", landAcres: 3, farming: "Crops", taxpayer: "no", soilTest: { ph: 7.2, n: 210, p: null, k: null } };
+    expect((await call("auth/me", { name: "Asha", profile }, { cookie, method: "PATCH" })).data.user.profile).toEqual(profile);
+    expect((await call("auth/me", { village: "Rampur" }, { cookie, method: "PATCH" })).data.user).toMatchObject({ village: "Rampur", profile });
+    for (const bad of [{ birthYear: new Date().getFullYear() - 10 }, { landAcres: 0 }, { category: "x" }]) expect((await call("auth/me", { profile: { ...profile, ...bad } }, { cookie, method: "PATCH" })).status).toBe(400);
+    // Anything that was not asked for, such as an Aadhaar number, is dropped.
+    expect((await call("auth/me", { profile: { ...profile, aadhaar: "1" } }, { cookie, method: "PATCH" })).data.user.profile).toEqual(profile);
+  });
   it("updates the profile and deletes the account with everything in it", async () => {
     await sql("DELETE FROM otp_codes");
     const { cookie, data: signed } = await signIn("gone@example.com");

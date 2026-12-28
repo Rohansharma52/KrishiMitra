@@ -2,10 +2,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { useTranslator, type Lang, type Translate } from "@/lib/i18n";
+import type { FarmerProfile } from "@/lib/eligibility";
 import type { Farm } from "@/lib/irrigation";
 import { load, save } from "@/lib/storage";
 
-export interface User { id: string; phone: string | null; email: string | null; name: string; state: string; district: string; village: string; lang: Lang }
+export interface User { id: string; phone: string | null; email: string | null; name: string; state: string; district: string; village: string; lang: Lang; profile: FarmerProfile | null }
 export interface Place { state: string; district: string; lat: number; lon: number }
 export type Motion = "on" | "off";
 export type Theme = "system" | "light" | "dark";
@@ -76,6 +77,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [user?.id, keepFarm, setPlace]);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { document.documentElement.classList.toggle("still", still); }, [still]);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setReduced(media.matches);

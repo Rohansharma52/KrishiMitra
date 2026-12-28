@@ -18,6 +18,7 @@ const Schemes = lazy(() => import("@/pages/Schemes"));
 const Calendar = lazy(() => import("@/pages/Calendar"));
 const Account = lazy(() => import("@/pages/Account"));
 const SignIn = lazy(() => import("@/pages/SignIn"));
+const Register = lazy(() => import("@/pages/Register"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 const queryClient = new QueryClient({
@@ -48,6 +49,7 @@ export default function App() {
                   <Route path="/calendar" element={<Calendar />} />
                   <Route path="/account" element={<Account />} />
                   <Route path="/sign-in" element={<SignIn />} />
+                  <Route path="/register" element={<Register />} />
                   <Route path="/login" element={<Navigate to="/sign-in" replace />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>

@@ -1,36 +1,32 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Diagnosis } from "@/components/Diagnosis";
 import { useWords, type SavedScan } from "@/lib/diagnosis";
 import { Stage } from "@/components/Stage";
-import { Choices, Field, Loading, Problem } from "@/components/ui";
+import { Choices, Loading, Problem } from "@/components/ui";
+import { cropById } from "@/data/crops";
+import { placeName } from "@/data/indiaData";
 import { api, errorText } from "@/lib/api";
 import { LANGUAGES } from "@/lib/i18n";
 import { useApp, type User } from "@/state/app";
 
 function Profile({ user }: { user: User }) {
-  const { t, lang, place, refreshUser } = useApp();
-  const [name, setName] = useState(user.name);
-  const [village, setVillage] = useState(user.village);
-  const [busy, setBusy] = useState(false);
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      await api("/api/auth/me", { method: "PATCH", body: { name, village, lang, ...(place ? { state: place.state, district: place.district } : {}) } });
-      await refreshUser();
-      toast.success(t("Profile saved"));
-    } catch (error) { toast.error(t(errorText(error))); }
-    setBusy(false);
-  };
+  const { t, lang, farm } = useApp();
+  if (!user.profile) return <><p className="mb-4 max-w-prose">{t("Two minutes. Then schemes and advice fit you.")}</p><Link to="/register" viewTransition className="btn btn-primary">{t("Complete your farmer details")}</Link></>;
+  const { profile } = user;
+  const crop = farm && cropById(farm.crop);
+  const facts = [
+    [t("Full name"), user.name], [t("Year of birth"), String(profile.birthYear)],
+    [t("Village or town"), [user.village, placeName(user.district, lang), placeName(user.state, lang)].filter(Boolean).join(", ")],
+    [t("Total land in acres"), String(profile.landAcres)], [t("Type of farming"), t(profile.farming)],
+    [t("Crop"), crop ? t(crop.name) : t("No crop in the field now")],
+  ];
   return (
-    <form onSubmit={submit} className="grid max-w-2xl gap-4 sm:grid-cols-2">
-      <Field label={t("Your name")}><input className="field" autoComplete="name" maxLength={80} required value={name} onChange={(event) => setName(event.target.value)} /></Field>
-      <Field label={t("Village")}><input className="field" maxLength={80} value={village} onChange={(event) => setVillage(event.target.value)} /></Field>
-      <button className="btn btn-primary sm:justify-self-start" disabled={busy}>{busy ? t("Saving") : t("Save profile")}</button>
-    </form>
+    <>
+      <dl className="grid gap-x-8 border-t border-line sm:grid-cols-2">{facts.map(([label, value]) => <div key={label} className="border-b border-line py-3"><dt className="text-soft">{label}</dt><dd className="break-words font-semibold">{value}</dd></div>)}</dl>
+      <Link to="/register" viewTransition className="btn btn-plain mt-5">{t("Edit my details")}</Link>
+    </>
   );
 }
 

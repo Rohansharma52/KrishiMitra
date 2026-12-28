@@ -87,6 +87,19 @@ const verifyCode: ApiHandler = async (req, res) => {
   return res.status(200).json({ user });
 };
 
+/** Only what changes an answer in the app. No Aadhaar, bank or land record numbers. */
+const nutrient = z.number().min(0).max(5000).nullable();
+const profile = z.object({
+  gender: z.enum(["female", "male", "other", ""]),
+  birthYear: z.number().int().min(1920).refine((year) => new Date().getFullYear() - year >= 18, "You must be 18 or older to register"),
+  category: z.enum(["General", "OBC", "SC", "ST", ""]),
+  tenure: z.enum(["own", "rent", "both"]),
+  landAcres: z.number().positive("Enter your land in acres").max(10_000),
+  farming: z.enum(["Crops", "Fruit and vegetables", "Dairy and livestock", "Fisheries", "Organic farming"]),
+  taxpayer: z.enum(["yes", "no", ""]),
+  soilTest: z.object({ ph: z.number().min(3).max(11).nullable(), n: nutrient, p: nutrient, k: nutrient }),
+});
+
 const me: ApiHandler = async (req, res) => {
   if (req.method === "GET") return res.status(200).json({ user: hasDatabase() ? await currentUser(req) : null });
   const user = await requireUser(req);
@@ -96,10 +109,10 @@ const me: ApiHandler = async (req, res) => {
     return res.status(200).json({ deleted: true });
   }
   const text = z.string().trim().max(80);
-  const next = { ...user, ...parse(z.object({ name: text, state: text, district: text, village: text, lang: z.enum(["hi", "en", "ta", "mr", "te", "kn", "bn", "pa"]) }).partial(), req.body) };
+  const next = { ...user, ...parse(z.object({ name: text, state: text, district: text, village: text, lang: z.enum(["hi", "en", "ta", "mr", "te", "kn", "bn", "pa"]), profile }).partial(), req.body) };
   const [updated] = await sql<User>(
-    `UPDATE users SET name = $2, state = $3, district = $4, village = $5, lang = $6 WHERE id = $1 RETURNING ${USER_COLUMNS}`,
-    [user.id, next.name, next.state, next.district, next.village, next.lang],
+    `UPDATE users SET name = $2, state = $3, district = $4, village = $5, lang = $6, profile = $7 WHERE id = $1 RETURNING ${USER_COLUMNS}`,
+    [user.id, next.name, next.state, next.district, next.village, next.lang, next.profile ? JSON.stringify(next.profile) : null],
   );
   return res.status(200).json({ user: updated });
 };

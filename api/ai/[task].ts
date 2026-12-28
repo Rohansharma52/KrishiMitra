@@ -21,7 +21,7 @@ const chat: ApiHandler = async (req, res) => {
   const input = parse(
     z.object({
       lang,
-      context: line(600).default(""),
+      context: line(900).default(""),
       messages: z.array(z.object({ role: z.enum(["user", "model"]), text: line(2000).min(1) })).min(1).max(20),
     }),
     req.body,

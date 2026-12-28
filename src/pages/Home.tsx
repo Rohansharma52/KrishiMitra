@@ -1,6 +1,7 @@
 import { ArrowUpRight, MapPin, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { Count } from "@/components/Motion";
 import { FieldWeek } from "@/components/FieldWeek";
 import { PlacePicker } from "@/components/PlacePicker";
 import { Stage } from "@/components/Stage";
@@ -49,6 +50,11 @@ function Today() {
         {user?.name && <p className="mt-4 font-semibold">{t("Namaste, {name}", { name: user.name })}</p>}
         {weather.data && <div className="mt-6"><FieldWeek days={weather.data.days} plan={plan} />{plan && plan.age >= 0 && <p className="mt-2 text-sm text-white/85">{t("Blue shows the water left in the soil.")}</p>}</div>}
       </Stage>
+      {user && !user.profile && (
+        <Link to="/register" viewTransition className="mb-6 flex items-center justify-between gap-4 rounded border-2 border-sarson bg-surface p-4 hover:bg-sunk">
+          <span><strong className="block">{t("Complete your farmer details")}</strong>{t("Two minutes. Then schemes and advice fit you.")}</span><ArrowUpRight className="shrink-0" size={24} aria-hidden />
+        </Link>
+      )}
       {weather.isError && !weather.data && <div className="mb-6"><Problem error={new Error("The weather service is not answering. Please try again.")} retry={() => weather.refetch()} /></div>}
       {alerts.length > 0 && (
         <ul className="mb-6 space-y-2" aria-label={t("Weather warnings")}>
@@ -62,7 +68,7 @@ function Today() {
       )}
       {now && (
         <dl className="mb-10 grid gap-x-10 gap-y-5 sm:grid-cols-[auto_1fr]">
-          <div><dt className="text-soft">{t("Right now")}</dt><dd className="text-2xl font-extrabold">{now.temp}°C</dd><dd>{t("Humidity {h}%, wind {w} km/h", { h: now.humidity, w: now.wind })}</dd></div>
+          <div><dt className="text-soft">{t("Right now")}</dt><dd className="text-2xl font-extrabold"><Count value={Math.round(now.temp)} format={(value) => `${value}°C`} /></dd><dd>{t("Humidity {h}%, wind {w} km/h", { h: now.humidity, w: now.wind })}</dd></div>
           <div className="sm:border-l sm:pl-10"><dt className="text-soft">{t("Good time to spray")}</dt>
             <dd className="text-2xl font-extrabold">{spray ? `${formatDay(spray.from.slice(0, 10), lang, { weekday: "long" })}, ${spray.from.slice(11)}–${spray.to.slice(11)}` : t("Not in the next two days")}</dd>
             <dd>{spray ? t("Calm, dry and not too hot. Spray only if you see pests or disease.") : t("Wind, rain or heat would waste the spray.")}</dd></div>
@@ -77,11 +83,11 @@ function Window({ to, scene, title, text, className = "", children }: { to: stri
   const { still } = useApp();
   const input = useSceneInput();
   return (
-    <Link to={to} viewTransition className={`group relative isolate flex min-h-[15rem] flex-col justify-end overflow-hidden rounded-lg bg-[#0a2622] p-5 text-white ${className}`}>
+    <Link to={to} viewTransition className={`window group relative isolate flex min-h-[15rem] flex-col justify-end overflow-hidden rounded-lg bg-[#0a2622] p-5 text-white ${className}`}>
       <Scene name={scene} input={input} still={still} className="absolute inset-0 -z-20 h-full w-full transition-transform duration-500 group-hover:scale-105" />
       <span className="stage-shade absolute inset-0 -z-10" />
       <ArrowUpRight className="absolute right-4 top-4 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" size={28} aria-hidden />
-      <strong className="text-xl leading-tight">{title}</strong>
+      <strong className="text-xl leading-tight md:max-lg:text-lg">{title}</strong>
       {text && <span className="mt-1 max-w-[34ch] text-white/90">{text}</span>}
       {children}
     </Link>
@@ -99,7 +105,7 @@ function CropPrice() {
     <Window to="/mandi" scene="heap" title={t("{crop} price", { crop: t(crop.name) })} className="min-h-[24rem] md:col-span-2 md:row-span-2">
       {feed.isPending ? <span className="mt-2" role="status">{t("Getting today's prices")}</span> : feed.isError ? <span className="mt-2">{t(errorText(feed.error))}</span> : price ? (
         <>
-          <span className="mt-1 text-3xl font-extrabold tabular-nums">{rupees(price.average)}</span>
+          <span className="mt-1 text-3xl font-extrabold tabular-nums"><Count value={Math.round(price.average)} format={rupees} /></span>
           <span>{t("per quintal")}. {price.inDistrict ? t("Average in {place}, {n} reports", { ...where, n: price.records.length }) : t("{place} has not reported today. Average of {n} reports in {state}.", { ...where, n: price.records.length })}</span>
           {gap !== null && <span className="mt-3 w-fit rounded-full bg-white px-4 py-1.5 font-semibold text-[#0a2622]">{t(gap >= 0 ? "{r} above the support price" : "{r} below the support price", { r: rupees(Math.abs(gap)) })}</span>}
         </>

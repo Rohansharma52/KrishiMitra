@@ -32,8 +32,7 @@ export default function SignIn() {
   });
 
   if (!ready) return <Loading />;
-  // New farmers are asked for their name first.
-  if (user) return <Navigate to={user.name ? "/" : "/account"} replace />;
+  if (user) return <Navigate to={user.profile ? "/" : "/register"} replace />;
   const both = config.sms && config.email;
   const label = both ? "Mobile number or email" : config.sms ? "Mobile number" : "Email address";
   return (
