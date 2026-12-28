@@ -99,7 +99,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded focus:bg-surface focus:p-3 focus:text-ink">{t("Skip to content")}</a>
-      <div className="site-bar no-print fixed inset-x-0 top-3 z-50 px-3" data-away={away || undefined}>
+      <header className="site-bar no-print fixed inset-x-0 top-3 z-50 px-3" data-away={away || undefined}>
         <div className={`mx-auto flex max-w-[76rem] items-center justify-between gap-2 rounded-full bg-[#0a2622]/95 p-1.5 ${GLASS}`}>
           <Mark />
           <nav className="hidden min-w-0 items-center overflow-x-auto rounded-full text-[0.9375rem] [scrollbar-width:none] lg:flex" aria-label={t("Main menu")}>
@@ -107,7 +107,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
           <div className="flex shrink-0 items-center gap-1.5"><LanguagePicker /><AccountLink /></div>
         </div>
-      </div>
+      </header>
 
       <main id="main" className="page flex-1 content-start">{children}</main>
       <Footer />

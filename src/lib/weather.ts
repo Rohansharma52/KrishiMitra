@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { forecastQuery } from "../../shared/forecast";
 import { daysBetween, today } from "@/lib/dates";
 
 export interface Day {
@@ -30,18 +31,16 @@ async function getJson(url: string) {
   return response.json();
 }
 
+/** The phone asks Open-Meteo itself, which keeps its limit per farmer. If that fails, our server asks and shares the answer. */
+async function getForecast(lat: number, lon: number, pastDays: number) {
+  try { return await getJson(`https://api.open-meteo.com/v1/forecast?${forecastQuery(lat, lon, pastDays)}`); } catch (error) {
+    console.warn("Weather asked again through the server", error);
+    return getJson(`/api/weather?lat=${lat.toFixed(1)}&lon=${lon.toFixed(1)}&past=${pastDays}`);
+  }
+}
+
 export async function fetchWeather({ lat, lon }: Place, pastDays: number): Promise<Weather> {
-  const query = new URLSearchParams({
-    latitude: String(lat),
-    longitude: String(lon),
-    timezone: "Asia/Kolkata",
-    past_days: String(pastDays),
-    forecast_days: "7",
-    current: "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation",
-    daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,et0_fao_evapotranspiration",
-    hourly: "precipitation_probability,wind_speed_10m,temperature_2m",
-  });
-  const { current, daily, hourly } = await getJson(`https://api.open-meteo.com/v1/forecast?${query}`);
+  const { current, daily, hourly } = await getForecast(lat, lon, pastDays);
   const all: Day[] = daily.time.map((date: string, i: number) => ({
     date,
     code: daily.weather_code[i] ?? 0,
