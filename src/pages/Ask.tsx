@@ -9,6 +9,8 @@ import { cropById } from "@/data/crops";
 import { adviceText } from "@/lib/advice";
 import { api } from "@/lib/api";
 import { today } from "@/lib/dates";
+import { factsForAi } from "@/lib/facts";
+import { useMandi } from "@/lib/mandi";
 import { speak, useVoiceInput } from "@/lib/speech";
 import { useApp } from "@/state/app";
 import { useFarmPlan } from "@/state/useFarmPlan";
@@ -25,6 +27,7 @@ export default function Ask() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const end = useRef<HTMLDivElement>(null);
+  const mandi = useMandi({ state: place?.state });
   const history = useQuery({ queryKey: ["history", user?.id], queryFn: () => api<{ messages: Message[] }>("/api/history"), enabled: Boolean(user) });
 
   useEffect(() => {
@@ -56,7 +59,7 @@ export default function Ask() {
     try {
       // The conversation sent to the model has to start with a question.
       const recent = next.slice(-9);
-      const reply = await api<{ text: string }>("/api/ai/chat", { body: { lang, context, messages: recent[0].role === "user" ? recent : recent.slice(1) } });
+      const reply = await api<{ text: string }>("/api/ai/chat", { body: { lang, context, facts: factsForAi(today(), place, mandi.data?.records ?? []), messages: recent[0].role === "user" ? recent : recent.slice(1) } });
       setMessages([...next, { role: "model", text: reply.text }]);
       if (aloud) speak(reply.text, lang, () => undefined);
     } catch (failure) {
