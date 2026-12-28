@@ -18,7 +18,7 @@ function GoogleButton({ clientId, lang, onToken }: { clientId: string; lang: str
       const identity = (window as unknown as { google?: { accounts: { id: GoogleIdentity } } }).google?.accounts.id;
       if (!identity || !place.current) return;
       identity.initialize({ client_id: clientId, callback: (reply: { credential: string }) => latest.current(reply.credential) });
-      identity.renderButton(place.current, { theme: "filled_blue", size: "large", shape: "pill", text: "continue_with", width: Math.min(360, place.current.clientWidth), locale: lang });
+      identity.renderButton(place.current, { theme: "outline", size: "large", shape: "pill", text: "continue_with", width: Math.min(400, place.current.clientWidth), locale: lang });
     };
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
@@ -29,8 +29,9 @@ function GoogleButton({ clientId, lang, onToken }: { clientId: string; lang: str
   }, [clientId, lang]);
   return (
     <div className="mb-6">
-      <div ref={place} className="min-h-[44px]" />
-      <p className="mt-2 text-sm text-soft">{t("One tap with the Google account that is already on your phone. No code needed.")}</p>
+      {/* Google's frame is a light page. In dark mode the browser puts a white box behind it unless this part is light too. */}
+      <div ref={place} className="min-h-[44px] [color-scheme:light]" />
+      <p className="mt-3 text-sm text-soft">{t("One tap with the Google account that is already on your phone. No code needed.")}</p>
       <p className="mt-5 border-t border-line pt-5 font-semibold">{t("Or get a code")}</p>
     </div>
   );
