@@ -6,6 +6,8 @@ Live: https://sahayak-ai-sandy.vercel.app
 
 ![Home, mandi prices, registration and schemes on a phone](docs/screens.jpg)
 
+<sub>Screens from a test run with sample prices and weather. The live site shows real ones.</sub>
+
 ## What it does
 
 | Page | Where the answer comes from |
