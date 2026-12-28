@@ -16,10 +16,11 @@ Live: https://sahayak-ai-sandy.vercel.app
 | Today, My farm | FAO-56 daily soil water balance using reference evapotranspiration and rain from Open-Meteo |
 | Mandi | Daily reports from data.gov.in, compared with the government support price (MSP) |
 | Weather | Open-Meteo forecast, asked by the phone, or by our server when that fails. Warnings and the spraying window are computed from it |
-| Check crop | [Our own model](ml/README.md), running on the phone, for six crops. Gemini when it is not sure and for other crops |
+| Check crop | [Our own model](ml/README.md), running on the phone, for nine crops. Gemini when it is not sure and for other crops |
 | Ask | Gemini, with the farm, crop stage and forecast as context |
+| Feedback | One tap after each answer, and a page for wrong words. Only the owner can read it |
 | Schemes | A checked list of central schemes, plus the government's own list for each state |
-| Sign in | One-time code by email or SMS, then a five-step farmer registration |
+| Sign in | Google, or a one-time code by email or SMS, then a five-step farmer registration |
 | My details | Matched with the main published rules of eight central schemes, on the device, with the reason shown |
 
 When a source is down, the page says so. It never fills the gap with sample data.
@@ -56,7 +57,7 @@ flowchart LR
 - **Keys stay on the server.** The browser never receives one.
 - **AI output is checked** against a schema before it is shown. Scheme results without a source are rejected, and only government links are kept.
 - **Many users, one free AI limit.** Leaf photos are answered on the phone first. Identical photos, translations and scheme searches are answered from Postgres. Each person has a daily share, counted in Postgres, so one cannot use up everyone's. When the limit is reached the phone's own answer is shown and marked as such.
-- **Accuracy is measured and shown.** On field photos the leaf model had never seen, it is right 73.4% of the time, and 82.8% when it answers alone. On laboratory photos it reaches 98.3%, which says little about a real field.
+- **Accuracy is measured and shown.** On field photos the leaf model had never seen, it is right 82.6% of the time for six vegetable, fruit and maize crops, 91.9% for wheat and 94.7% for cotton. [How it was measured](ml/README.md), including mistakes in public data that would have flattered it.
 - **Works offline.** After the first visit the app opens and checks leaves without a signal. Prices and weather are never served from the store.
 - **Model names are configurable**, because Google retires them. Several are tried in order.
 
@@ -83,7 +84,8 @@ npm run build   # type-check and bundle
 1. Import the repository.
 2. Add a Postgres database (for example Neon) so that `DATABASE_URL` is set. Tables are created on first use.
 3. Set `GEMINI_API_KEY`, and `SMTP_USER` with `SMTP_PASS` for email codes.
-4. Redeploy and open `/api/health` to see which services are configured.
+4. Optional: `GOOGLE_CLIENT_ID` for one-tap sign-in, and `ADMIN_EMAILS` for reading feedback at `/feedback`.
+5. Redeploy and open `/api/health` to see which services are configured.
 
 ## Limits
 

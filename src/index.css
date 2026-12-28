@@ -68,7 +68,7 @@
 ::view-transition-group(nav-pill), ::view-transition-group(dock-pill) { animation-duration: 380ms; animation-timing-function: cubic-bezier(.3, 1.35, .5, 1); z-index: 60; }
 
 .word { display: inline-block; max-width: 100%; animation: word 620ms cubic-bezier(.2, .8, .2, 1) backwards; }
-@keyframes word { from { opacity: 0; translate: 0 .55em; rotate: 3deg; filter: blur(6px); } }
+@keyframes word { from { opacity: .01; translate: 0 .55em; rotate: 3deg; filter: blur(6px); } }
 
 .unfold { transform-origin: bottom; animation: unfold 260ms cubic-bezier(.2, .9, .3, 1.1) backwards; }
 @keyframes unfold { from { opacity: 0; scale: .96; translate: 0 14px; } }

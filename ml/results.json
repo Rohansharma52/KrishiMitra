@@ -1,99 +1,164 @@
 {
  "temperature": 0.75,
  "sure": {
-  "any": null,
-  "known": 0.82
+  "wheat": 0.5,
+  "paddy": null,
+  "cotton": 0.5,
+  "apple": 0.69,
+  "grape": 0.69,
+  "maize": 0.69,
+  "pepper": 0.69,
+  "potato": 0.69,
+  "tomato": 0.69
  },
  "tests": {
-  "lab_any": {
-   "photos": 2202,
-   "right": 98.1,
-   "top3": 100.0,
-   "answered": 0.0,
-   "sure_photos": 0,
-   "sure_right": null
+  "lab": {
+   "photos": 1554,
+   "right": 97.6,
+   "any": 97.4,
+   "sure_photos": 1509,
+   "sure_right": 98.9
   },
-  "lab_known": {
-   "photos": 2037,
-   "right": 98.3,
-   "top3": 100.0,
-   "answered": 94.3,
-   "sure_photos": 1920,
-   "sure_right": 99.5
+  "plantdoc": {
+   "photos": 157,
+   "right": 77.7,
+   "any": 68.8,
+   "sure_photos": 118,
+   "sure_right": 85.6
   },
-  "lab_crops": {
-   "apple": [
-    296,
-    100.0
-   ],
-   "grape": [
-    277,
-    99.6
-   ],
-   "maize": [
-    320,
-    96.6
-   ],
-   "pepper": [
-    160,
-    97.5
-   ],
-   "potato": [
-    184,
-    100.0
-   ],
-   "tomato": [
-    800,
-    97.8
-   ]
-  },
-  "field_any": {
-   "photos": 236,
-   "right": 72.5,
-   "top3": 95.3,
-   "answered": 0.0,
-   "sure_photos": 0,
-   "sure_right": null
-  },
-  "field_known": {
-   "photos": 177,
-   "right": 76.3,
-   "top3": 97.2,
-   "answered": 52.0,
-   "sure_photos": 92,
-   "sure_right": 84.8
-  },
-  "field_crops": {
-   "apple": [
-    29,
-    82.8
-   ],
-   "grape": [
-    20,
-    100.0
-   ],
-   "maize": [
-    26,
-    69.2
-   ],
-   "pepper": [
-    17,
-    94.1
-   ],
-   "potato": [
-    16,
-    62.5
-   ],
-   "tomato": [
-    69,
-    68.1
-   ]
+  "fieldpv": {
+   "photos": 176,
+   "right": 88.1,
+   "any": 85.8,
+   "sure_photos": 150,
+   "sure_right": 92.7
   }
  },
- "browser_field_known": {
-  "photos": 177,
-  "right": 73.4,
-  "sure_photos": 93,
-  "sure_right": 82.8
+ "crops": {
+  "wheat": {
+   "photos": 541,
+   "right": 92.1,
+   "any": 91.5,
+   "sure_photos": 520,
+   "sure_right": 93.5
+  },
+  "paddy": {
+   "photos": 108,
+   "right": 91.7,
+   "any": 79.6,
+   "sure_photos": 0,
+   "sure_right": null
+  },
+  "cotton": {
+   "photos": 188,
+   "right": 94.7,
+   "any": 94.7,
+   "sure_photos": 185,
+   "sure_right": 96.2
+  },
+  "apple": {
+   "photos": 59,
+   "right": 84.7,
+   "any": 79.7,
+   "sure_photos": 51,
+   "sure_right": 90.2
+  },
+  "grape": {
+   "photos": 41,
+   "right": 90.2,
+   "any": 87.8,
+   "sure_photos": 38,
+   "sure_right": 89.5
+  },
+  "maize": {
+   "photos": 52,
+   "right": 86.5,
+   "any": 82.7,
+   "sure_photos": 47,
+   "sure_right": 87.2
+  },
+  "pepper": {
+   "photos": 26,
+   "right": 100.0,
+   "any": 80.8,
+   "sure_photos": 21,
+   "sure_right": 100.0
+  },
+  "potato": {
+   "photos": 25,
+   "right": 84.0,
+   "any": 72.0,
+   "sure_photos": 19,
+   "sure_right": 89.5
+  },
+  "tomato": {
+   "photos": 130,
+   "right": 75.4,
+   "any": 72.3,
+   "sure_photos": 92,
+   "sure_right": 88.0
+  }
+ },
+ "in_chrome": {
+  "six_older_crops": {
+   "photos": 333,
+   "right": 82.6,
+   "sure_photos": 258,
+   "sure_right": 89.9
+  },
+  "wheat": {
+   "photos": 541,
+   "right": 91.9,
+   "sure_photos": 523,
+   "sure_right": 93.3
+  },
+  "cotton": {
+   "photos": 188,
+   "right": 94.7,
+   "sure_photos": 184,
+   "sure_right": 96.2
+  },
+  "paddy": {
+   "photos": 108,
+   "right": 91.7,
+   "sure_photos": 0,
+   "sure_right": null
+  },
+  "apple": {
+   "photos": 59,
+   "right": 86.4,
+   "sure_photos": 47,
+   "sure_right": 93.6
+  },
+  "grape": {
+   "photos": 41,
+   "right": 90.2,
+   "sure_photos": 38,
+   "sure_right": 92.1
+  },
+  "maize": {
+   "photos": 52,
+   "right": 86.5,
+   "sure_photos": 47,
+   "sure_right": 87.2
+  },
+  "pepper": {
+   "photos": 26,
+   "right": 100.0,
+   "sure_photos": 20,
+   "sure_right": 100.0
+  },
+  "potato": {
+   "photos": 25,
+   "right": 84.0,
+   "sure_photos": 19,
+   "sure_right": 89.5
+  },
+  "tomato": {
+   "photos": 130,
+   "right": 73.1,
+   "sure_photos": 87,
+   "sure_right": 86.2
+  }
  }
 }

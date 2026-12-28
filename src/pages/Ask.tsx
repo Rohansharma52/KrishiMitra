@@ -3,6 +3,7 @@ import { Mic, SendHorizontal, Square } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Stage } from "@/components/Stage";
+import { Useful } from "@/components/Useful";
 import { Listen, Problem } from "@/components/ui";
 import { cropById } from "@/data/crops";
 import { adviceText } from "@/lib/advice";
@@ -92,13 +93,13 @@ export default function Ask() {
         {messages.map((message, index) => message.role === "user" ? (
           <p key={index} className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-lg rounded-br-sm bg-neel px-4 py-3 text-on-neel">{message.text}</p>
         ) : (
-          <div key={index} className="panel w-fit max-w-[92%] rounded-bl-sm px-4 pb-1 pt-3"><p className="whitespace-pre-wrap">{message.text}</p><Listen text={message.text} className="btn btn-quiet -ml-3" /></div>
+          <div key={index} className="panel w-fit max-w-[92%] rounded-bl-sm px-4 pb-1 pt-3"><p className="whitespace-pre-wrap">{message.text}</p><Listen text={message.text} className="btn btn-quiet -ml-3" />{index === messages.length - 1 && <div className="pb-3"><Useful about="chat" subject={messages[index - 1]?.text ?? ""} /></div>}</div>
         ))}
         {busy && <p className="text-soft" role="status">{t("Thinking about your question")}…</p>}
         {error !== null && <Problem error={error} retry={retry} />}
         <div ref={end} className="scroll-mb-44" />
       </div>
-      <form className="sticky bottom-[100px] flex gap-2 rounded-full border-2 border-line shadow-[0_12px_40px_-16px_rgb(0_0_0/.4)] bg-surface p-2 focus-within:border-neel lg:bottom-6" onSubmit={(event: FormEvent) => { event.preventDefault(); void send(text); }}>
+      <form className={`flex gap-2 rounded-full border-2 border-line bg-surface p-2 shadow-[0_12px_40px_-16px_rgb(0_0_0/.4)] focus-within:border-neel ${messages.length > 0 ? "sticky bottom-[100px] lg:bottom-6" : ""}`} onSubmit={(event: FormEvent) => { event.preventDefault(); void send(text); }}>
         {voice.supported && (
           <button type="button" className={`btn px-3 ${voice.listening ? "bg-laal text-surface" : "bg-sarson text-on-sarson"}`} onClick={voice.listening ? voice.stop : voice.start} disabled={busy} aria-label={voice.listening ? t("Stop listening") : t("Speak")}>
             {voice.listening ? <Square size={24} /> : <Mic size={24} />}

@@ -7,7 +7,7 @@ import { parse } from "./_lib/validate.js";
 /** A check that the phone did by itself: only what it found, never the photo. */
 const phoneScan = z.object({
   by: z.literal("phone"),
-  crop: z.enum(["apple", "grape", "maize", "pepper", "potato", "tomato"]),
+  crop: z.enum(["wheat", "paddy", "cotton", "apple", "grape", "maize", "pepper", "potato", "tomato"]),
   guesses: z.array(z.object({ id: z.string().regex(/^[a-z_]{3,40}$/), share: z.number().min(0).max(1) })).min(1).max(3),
   sure: z.boolean(),
 });

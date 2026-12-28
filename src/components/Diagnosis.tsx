@@ -1,4 +1,5 @@
 import { Listen } from "@/components/ui";
+import { Useful } from "@/components/Useful";
 import model from "@/data/leafModel.json";
 import { useWords, type SavedScan } from "@/lib/diagnosis";
 import { useApp } from "@/state/app";
@@ -40,7 +41,8 @@ export function Diagnosis({ scan }: { scan: SavedScan }) {
         {list(t("What to do"), result.actions, true)}
         {list(t("Next season"), result.prevention)}
         <p className="rounded bg-sunk p-4">{t("A photo cannot confirm a disease. Show the plant to your Krishi Vigyan Kendra or call the Kisan Call Centre before buying medicine.")} <a className="link whitespace-nowrap" href="tel:18001801551">1800-180-1551</a></p>
-        {phone?.sure && <p className="text-sm text-soft">{t("In tests on field photos this model had never seen, answers like this were right {n} times out of 100.", { n: model.tests.field_sure })}</p>}
+        {phone?.sure && <p className="text-sm text-soft">{t("In tests on field photos this model had never seen, answers like this were right {n} times out of 100.", { n: model.tests[phone.crop] ?? 0 })}</p>}
+        <Useful about="scan" subject={phone ? phone.guesses[0].id : `${result.crop}: ${result.name}`} question={t("Was this check right?")} />
         <Listen text={[result.name, result.summary, ...result.actions].join(". ")} className="btn btn-plain" />
       </div>
     </section>

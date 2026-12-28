@@ -76,7 +76,16 @@ test("a named crop is checked on the phone, even when the AI limit is used up", 
   expect(asked).toBe(0);
 });
 
-for (const path of ["/", "/ask", "/scan", "/mandi", "/farm", "/weather", "/schemes", "/calendar", "/account"]) {
+test("a farmer can say that an answer was wrong", async ({ page }) => {
+  await page.goto("/feedback");
+  await page.getByText("A wrong or hard word").click();
+  await page.getByLabel("Which word or sentence?").fill("Mandi");
+  await page.getByLabel("What should it say?").fill("Bazaar");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("Thank you.")).toBeVisible();
+});
+
+for (const path of ["/", "/ask", "/scan", "/mandi", "/farm", "/weather", "/schemes", "/calendar", "/account", "/feedback"]) {
   test(`${path} is accessible and fits a small phone`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.addInitScript(() => localStorage.setItem("km.v3.place", JSON.stringify({ state: "Uttar Pradesh", district: "Meerut", lat: 29, lon: 77.7 })));

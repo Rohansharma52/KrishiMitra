@@ -8,7 +8,7 @@ export type Pair = readonly [en: string, hi: string];
 export interface LeafProblem {
   crop: Crop;
   name: Pair;
-  cause: "fungus" | "bacteria" | "virus" | "mite" | "water_mould";
+  cause: "fungus" | "bacteria" | "virus" | "mite" | "insect" | "water_mould" | "stress";
   severity: "low" | "medium" | "high";
   summary: Pair;
   /** The one check in the field that best separates this from its look-alikes. */
@@ -17,16 +17,19 @@ export interface LeafProblem {
   first: Pair;
   alike: readonly string[];
 }
-export type Crop = "apple" | "grape" | "maize" | "pepper" | "potato" | "tomato";
+/** The names used in the farm form, so that a farmer's own crop is already chosen. */
+export type Crop = "wheat" | "paddy" | "cotton" | "apple" | "grape" | "maize" | "pepper" | "potato" | "tomato";
 
 export const LEAF_CROPS: Record<Crop, Pair> = {
-  apple: ["Apple", "सेब"], grape: ["Grape", "अंगूर"], maize: ["Maize", "मक्का"],
+  wheat: ["Wheat", "गेहूं"], paddy: ["Paddy", "धान"], cotton: ["Cotton", "कपास"], apple: ["Apple", "सेब"], grape: ["Grape", "अंगूर"], maize: ["Maize", "मक्का"],
   pepper: ["Capsicum and chilli", "शिमला मिर्च और मिर्च"], potato: ["Potato", "आलू"], tomato: ["Tomato", "टमाटर"],
 };
 
 const prune: Pair = ["Cut out the affected leaves and twigs on a dry day and burn or bury them away from the orchard.", "सूखे दिन रोगी पत्ते और टहनियां काटें और बाग से दूर जला दें या गाड़ दें।"];
 const pick: Pair = ["Pick off the affected leaves on a dry day and bury them away from the field. Do not leave them between the rows.", "सूखे दिन रोगी पत्ते तोड़कर खेत से दूर गाड़ दें। उन्हें क्यारियों में न छोड़ें।"];
 const pull: Pair = ["Pull out badly affected plants, put them in a bag and bury them. They cannot be cured.", "ज्यादा रोगी पौधे उखाड़कर थैली में भरें और गाड़ दें। वे ठीक नहीं हो सकते।"];
+const spread: Pair = ["Check other parts of the field today, and tell your Krishi Vigyan Kendra if it is spreading upwards.", "आज ही खेत के दूसरे हिस्से देखें, और ऊपर की ओर फैल रहा हो तो कृषि विज्ञान केंद्र को बताएं।"];
+const lower: Pair = ["Watch the top leaf, the flag leaf. If it is still clean, the grain is mostly safe.", "सबसे ऊपर का झंडा पत्ता देखें। वह अभी साफ है तो दाना ज्यादातर सुरक्षित है।"];
 const watch: Pair = ["Check whether new leaves above the ear are getting spots. Old lower leaves matter less for the grain.", "देखें कि भुट्टे के ऊपर के नए पत्तों पर धब्बे आ रहे हैं या नहीं। नीचे के पुराने पत्तों से दाने पर कम असर पड़ता है।"];
 
 export const LEAF_PROBLEMS: Record<string, LeafProblem> = {
@@ -98,6 +101,59 @@ export const LEAF_PROBLEMS: Record<string, LeafProblem> = {
   tomato_mosaic: { crop: "tomato", name: ["Mosaic virus of tomato", "टमाटर का मोज़ेक विषाणु"], cause: "virus", severity: "high", first: pull, alike: ["tomato_yellow_curl", "nutrient"],
     summary: ["A virus spread by hands, tools and tobacco. No medicine cures it.", "यह विषाणु हाथों, औजारों और तंबाकू से फैलता है। इसकी कोई दवा नहीं है।"],
     check: ["Light and dark green patches like a map, and narrow or twisted leaves.", "नक्शे जैसे हल्के और गहरे हरे चकत्ते, और पतले या मुड़े हुए पत्ते।"] },
+  wheat_yellow_rust: { crop: "wheat", name: ["Yellow rust of wheat", "गेहूं का पीला रतुआ"], cause: "fungus", severity: "high", alike: ["wheat_brown_rust", "nutrient"],
+    first: ["Act today. Tell your Krishi Vigyan Kendra, because this rust can cross a whole district in cool weather.", "आज ही कदम उठाएं। कृषि विज्ञान केंद्र को बताएं, क्योंकि ठंडे मौसम में यह रतुआ पूरे जिले में फैल सकता है।"],
+    summary: ["A fungus of cool, moist weather, common in the northern plains and hills from December to February.", "ठंडे और नम मौसम की फफूंद, जो दिसंबर से फरवरी तक उत्तरी मैदानों और पहाड़ों में आम है।"],
+    check: ["Yellow dots in straight lines along the leaf. Rub it: yellow powder comes off on the finger.", "पत्ते की लंबाई में सीधी कतारों में पीले दाने। रगड़ें तो उंगली पर पीला चूर्ण लगता है।"] },
+  wheat_brown_rust: { crop: "wheat", name: ["Brown rust of wheat", "गेहूं का भूरा रतुआ"], cause: "fungus", severity: "high", first: spread, alike: ["wheat_yellow_rust", "wheat_black_rust"],
+    summary: ["A fungus carried by the wind, which comes when the days turn warmer from February.", "हवा से फैलने वाली फफूंद, जो फरवरी से दिन गर्म होने पर आती है।"],
+    check: ["Round orange-brown dots scattered over the leaf, not in lines. They leave brown powder on the finger.", "पत्ते पर बिखरे हुए गोल नारंगी-भूरे दाने, कतार में नहीं। उंगली पर भूरा चूर्ण लगता है।"] },
+  wheat_black_rust: { crop: "wheat", name: ["Black (stem) rust of wheat", "गेहूं का काला रतुआ"], cause: "fungus", severity: "high", first: spread, alike: ["wheat_brown_rust", "wheat_yellow_rust"],
+    summary: ["A fungus of warm, moist weather that attacks the stem and can shrivel the grain.", "गर्म और नम मौसम की फफूंद, जो तने पर लगती है और दाना सिकोड़ सकती है।"],
+    check: ["Long, dark reddish-brown patches on the stem with torn edges. Later they turn black.", "तने पर लंबे, गहरे लाल-भूरे धब्बे जिनके किनारे फटे हों। बाद में काले हो जाते हैं।"] },
+  wheat_powdery_mildew: { crop: "wheat", name: ["Powdery mildew of wheat", "गेहूं का चूर्णी फफूंद"], cause: "fungus", severity: "medium", alike: ["wheat_septoria", "nutrient"],
+    first: ["Do not give more urea now. Thick, very green crops suffer most.", "अभी और यूरिया न डालें। घनी और बहुत हरी फसल पर असर सबसे ज्यादा होता है।"],
+    summary: ["A fungus of dense crops with little sun and air between the plants.", "घनी फसल की फफूंद, जहां पौधों के बीच धूप और हवा कम पहुंचती है।"],
+    check: ["White, flour-like patches that rub off with a finger, first on the lower leaves.", "आटे जैसे सफेद धब्बे जो उंगली से पुंछ जाते हैं, पहले नीचे के पत्तों पर।"] },
+  wheat_septoria: { crop: "wheat", name: ["Septoria leaf blotch of wheat", "गेहूं का सेप्टोरिया पत्ती धब्बा"], cause: "fungus", severity: "medium", first: lower, alike: ["wheat_leaf_blight", "wheat_yellow_rust"],
+    summary: ["A fungus that rises from the lower leaves with splashing rain.", "यह फफूंद बारिश के छींटों के साथ नीचे के पत्तों से ऊपर चढ़ती है।"],
+    check: ["Long tan patches held between the veins, with tiny black dots inside them.", "नसों के बीच लंबे हल्के भूरे धब्बे, जिनके अंदर बारीक काले दाने हों।"] },
+  wheat_leaf_blight: { crop: "wheat", name: ["Leaf blight of wheat", "गेहूं का पत्ती झुलसा"], cause: "fungus", severity: "high", first: lower, alike: ["wheat_septoria", "water_stress"],
+    summary: ["A fungus of warm, humid weather, common in the eastern plains and after late sowing.", "गर्म और नम मौसम की फफूंद, जो पूर्वी मैदानों और देर से बोई फसल में आम है।"],
+    check: ["Oval dark brown spots with a yellow edge that join until the leaf dries. No powder on the finger.", "पीले किनारे वाले अंडाकार गहरे भूरे धब्बे, जो मिलकर पत्ता सुखा देते हैं। उंगली पर चूर्ण नहीं लगता।"] },
+  wheat_loose_smut: { crop: "wheat", name: ["Loose smut of wheat", "गेहूं का अनावृत कंडुआ"], cause: "fungus", severity: "high", alike: ["fungal_spot"],
+    first: ["Cover each black ear with a paper bag, cut it and burn it away from the field, before the powder blows.", "हर काली बाली को कागज की थैली से ढकें, काटें और चूर्ण उड़ने से पहले खेत से दूर जला दें।"],
+    summary: ["A fungus that sits inside the seed. This year's sick ears cannot be cured, and next year's crop is protected through the seed.", "यह फफूंद बीज के अंदर रहती है। इस साल की रोगी बाली ठीक नहीं होती, अगले साल का बचाव बीज से होता है।"],
+    check: ["The ear comes out as black powder instead of grain, on single plants here and there.", "दाने की जगह बाली में काला चूर्ण निकलता है, इधर-उधर इक्का-दुक्का पौधों पर।"] },
+  cotton_bacterial_blight: { crop: "cotton", name: ["Bacterial blight of cotton", "कपास का जीवाणु झुलसा"], cause: "bacteria", severity: "high", first: pick, alike: ["cotton_reddening", "fungal_spot"],
+    summary: ["Bacteria spread by rain, wind and seed. A medicine for fungus does not cure it.", "यह जीवाणु बारिश, हवा और बीज से फैलता है। फफूंद की दवा से यह ठीक नहीं होता।"],
+    check: ["Angular spots with straight sides between the veins, wet-looking first and then brown.", "नसों के बीच सीधे किनारे वाले कोणीय धब्बे, पहले गीले से और फिर भूरे।"] },
+  cotton_leaf_curl: { crop: "cotton", name: ["Leaf curl virus of cotton", "कपास का पत्ती मरोड़ विषाणु"], cause: "virus", severity: "high", first: pull, alike: ["cotton_jassid", "nutrient"],
+    summary: ["A virus carried by whitefly. No medicine cures it, so stopping the whitefly protects the healthy plants.", "यह विषाणु सफेद मक्खी से फैलता है। इसकी कोई दवा नहीं है, इसलिए सफेद मक्खी रोकने से ही स्वस्थ पौधे बचते हैं।"],
+    check: ["Leaves curl up or down and the veins below are thick and dark. Look for tiny white flies underneath.", "पत्ते ऊपर या नीचे मुड़ते हैं और नीचे की नसें मोटी और गहरी होती हैं। नीचे छोटी सफेद मक्खियां देखें।"] },
+  cotton_jassid: { crop: "cotton", name: ["Jassid (leaf hopper) on cotton", "कपास पर हरा तेला (जैसिड)"], cause: "insect", severity: "medium", alike: ["cotton_leaf_curl", "cotton_reddening"],
+    first: ["Look under ten leaves in different parts of the field and count the small green insects before deciding anything.", "कुछ भी तय करने से पहले खेत के अलग-अलग हिस्सों में दस पत्तों के नीचे छोटे हरे कीट गिनें।"],
+    summary: ["Small green insects that suck the leaf from below in warm, humid weather.", "छोटे हरे कीट जो गर्म और नम मौसम में पत्ते के नीचे से रस चूसते हैं।"],
+    check: ["Leaf edges turn yellow and curl down. Green insects under the leaf walk sideways when touched.", "पत्ते के किनारे पीले होकर नीचे मुड़ते हैं। छूने पर पत्ते के नीचे हरे कीट तिरछे चलते हैं।"] },
+  cotton_reddening: { crop: "cotton", name: ["Leaf reddening of cotton", "कपास के पत्तों का लाल होना"], cause: "stress", severity: "medium", alike: ["cotton_jassid", "cotton_bacterial_blight"],
+    first: ["Check the soil a hand deep. Both dry soil and standing water turn the leaves red.", "मिट्टी को एक हाथ गहरा देखें। सूखी मिट्टी और खड़ा पानी, दोनों से पत्ते लाल होते हैं।"],
+    summary: ["Usually not a disease. The plant lacks a nutrient or water, or the nights have turned cold.", "यह आमतौर पर रोग नहीं है। पौधे में पोषक तत्व या पानी की कमी होती है, या रातें ठंडी हो गई हैं।"],
+    check: ["Leaves turn red from the edge inwards while the veins stay green, on many plants at once.", "पत्ते किनारे से अंदर की ओर लाल होते हैं और नसें हरी रहती हैं, एक साथ कई पौधों पर।"] },
+  rice_bacterial_blight: { crop: "paddy", name: ["Bacterial leaf blight of rice", "धान का जीवाणु पत्ती झुलसा"], cause: "bacteria", severity: "high", alike: ["rice_tungro", "water_stress"],
+    first: ["Stop giving urea now, and drain the field for a few days if you can.", "अभी यूरिया देना बंद करें और हो सके तो कुछ दिन खेत का पानी निकाल दें।"],
+    summary: ["Bacteria that enter through wounds after wind and rain. A medicine for fungus does not cure it.", "यह जीवाणु आंधी-बारिश के बाद घावों से घुसता है। फफूंद की दवा से यह ठीक नहीं होता।"],
+    check: ["Yellow to straw-coloured stripes with a wavy edge, from the leaf tip downwards.", "पत्ते की नोक से नीचे की ओर पीली या पुआल जैसी धारियां, जिनका किनारा लहरदार हो।"] },
+  rice_blast: { crop: "paddy", name: ["Blast of rice", "धान का झोंका (ब्लास्ट)"], cause: "fungus", severity: "high", alike: ["rice_brown_spot", "rice_bacterial_blight"],
+    first: ["Act today. Stop giving urea and call your Krishi Vigyan Kendra, above all if the ears are coming out.", "आज ही कदम उठाएं। यूरिया देना बंद करें और कृषि विज्ञान केंद्र को फोन करें, खासकर अगर बाली निकल रही हो।"],
+    summary: ["A fungus of cool nights and long dew. On the neck of the ear it can empty the grains.", "ठंडी रातों और देर तक रहने वाली ओस की फफूंद। बाली की गर्दन पर लगे तो दाने खाली रह सकते हैं।"],
+    check: ["Spots pointed at both ends like an eye or a boat, grey in the middle with a brown edge.", "आंख या नाव जैसे धब्बे, दोनों सिरों पर नुकीले, बीच में धूसर और किनारे पर भूरे।"] },
+  rice_brown_spot: { crop: "paddy", name: ["Brown spot of rice", "धान का भूरा धब्बा"], cause: "fungus", severity: "medium", alike: ["rice_blast", "nutrient"],
+    first: ["Have the soil tested. This disease mostly attacks hungry plants on poor or dry soil.", "मिट्टी की जांच कराएं। यह रोग ज्यादातर कमजोर या सूखी मिट्टी के भूखे पौधों पर लगता है।"],
+    summary: ["A fungus that shows that the plant is short of nutrients or water.", "यह फफूंद बताती है कि पौधे में पोषक तत्व या पानी की कमी है।"],
+    check: ["Many small oval brown spots like sesame seeds, spread evenly. Their ends are round, not pointed.", "तिल के दानों जैसे बहुत सारे छोटे अंडाकार भूरे धब्बे, बराबर फैले हुए। सिरे गोल होते हैं, नुकीले नहीं।"] },
+  rice_tungro: { crop: "paddy", name: ["Tungro virus of rice", "धान का टुंग्रो विषाणु"], cause: "virus", severity: "high", first: pull, alike: ["nutrient", "rice_bacterial_blight"],
+    summary: ["A virus carried by green leaf hoppers. No medicine cures it.", "यह विषाणु हरे फुदके से फैलता है। इसकी कोई दवा नहीं है।"],
+    check: ["Short plants with orange-yellow leaves in patches, and small green insects that jump when disturbed.", "जगह-जगह छोटे पौधे जिनके पत्ते नारंगी-पीले हों, और छेड़ने पर कूदने वाले छोटे हरे कीट।"] },
 };
 
 /** Common causes that the model was not trained on but that look similar. */
@@ -112,6 +168,8 @@ export const CAUSE_STEPS: Record<LeafProblem["cause"], Pair[]> = {
   water_mould: [["Stop overhead watering and do not walk through the crop while it is wet.", "ऊपर से पानी देना बंद करें और गीली फसल में न चलें।"], ["Ask today which registered medicine to use. Ordinary fungicides may not work on this one.", "आज ही पूछें कि कौन सी पंजीकृत दवा डालनी है। साधारण फफूंदनाशी इस पर असर न करे, ऐसा हो सकता है।"]],
   bacteria: [["Do not work in the crop while it is wet, and wash hands and tools between rows.", "गीली फसल में काम न करें और कतारों के बीच हाथ और औजार धोएं।"], ["Do not buy a fungicide on your own. Have the leaf checked first, because bacteria need a different treatment.", "अपने आप फफूंदनाशी न खरीदें। पहले पत्ते की जांच कराएं, क्योंकि जीवाणु का उपचार अलग होता है।"]],
   virus: [["Wash hands and tools with soap after touching a sick plant, and do not smoke in the field.", "रोगी पौधा छूने के बाद हाथ और औजार साबुन से धोएं और खेत में बीड़ी-सिगरेट न पिएं।"], ["Do not spend money on a medicine for the virus. Put up yellow sticky traps to see if insects are carrying it.", "विषाणु की दवा पर पैसा खर्च न करें। पीले चिपचिपे ट्रैप लगाकर देखें कि कीट इसे फैला रहे हैं या नहीं।"]],
+  insect: [["Put up yellow sticky traps and check the underside of leaves every three days.", "पीले चिपचिपे ट्रैप लगाएं और हर तीन दिन में पत्तों के नीचे देखें।"], ["If the insects keep increasing, ask the Krishi Vigyan Kendra from which number spraying pays off, and with what.", "कीट बढ़ते रहें तो कृषि विज्ञान केंद्र से पूछें कि कितनी संख्या पर छिड़काव फायदेमंद है और किस दवा का।"]],
+  stress: [["Do not spray anything. Neither a fungicide nor an insecticide helps here.", "कुछ भी न छिड़कें। यहां न फफूंदनाशी काम आती है, न कीटनाशक।"], ["Ask the Krishi Vigyan Kendra whether magnesium, nitrogen or potash is missing.", "कृषि विज्ञान केंद्र से पूछें कि मैग्नीशियम, नाइट्रोजन या पोटाश में से किसकी कमी है।"]],
   mite: [["Keep the plants well watered. Dry, dusty plants suffer most.", "पौधों को ठीक से पानी दें। सूखे और धूल भरे पौधों पर असर ज्यादा होता है।"], ["Avoid spraying ordinary insecticide. It kills the insects that eat mites and can make this worse.", "साधारण कीटनाशक न छिड़कें। वह मकड़ी खाने वाले मित्र कीट मारता है और समस्या बढ़ सकती है।"]],
 };
 export const CAUSE_PREVENTION: Record<LeafProblem["cause"], Pair[]> = {
@@ -119,6 +177,8 @@ export const CAUSE_PREVENTION: Record<LeafProblem["cause"], Pair[]> = {
   water_mould: [["Plant certified seed and destroy leftover tubers and plants from the last crop.", "प्रमाणित बीज लगाएं और पिछली फसल के बचे कंद और पौधे नष्ट करें।"], ["Follow blight warnings from your Krishi Vigyan Kendra in cool, foggy weeks.", "ठंडे और कोहरे वाले हफ्तों में कृषि विज्ञान केंद्र की झुलसा चेतावनी पर ध्यान दें।"]],
   bacteria: [["Use certified, disease-free seed or seedlings.", "प्रमाणित और रोग मुक्त बीज या पौध लगाएं।"], ["Do not grow tomato, chilli or brinjal in the same field for two years.", "दो साल तक उसी खेत में टमाटर, मिर्च या बैंगन न लगाएं।"]],
   virus: [["Raise seedlings under insect net and choose a virus-resistant variety.", "पौध कीट-जाली के नीचे तैयार करें और विषाणु रोधी किस्म चुनें।"], ["Remove weeds around the field, because the virus and the insects live on them.", "खेत के आसपास के खरपतवार हटाएं, क्योंकि विषाणु और कीट उन पर रहते हैं।"]],
+  insect: [["Do not give more urea than the soil test advises. Soft, very green leaves draw insects.", "मिट्टी जांच की सलाह से ज्यादा यूरिया न दें। नरम और बहुत हरे पत्ते कीटों को बुलाते हैं।"], ["Choose a variety with hairy leaves or known resistance, and sow on time.", "रोएंदार पत्ते वाली या सहनशील किस्म चुनें और समय पर बोएं।"]],
+  stress: [["Test the soil before the next crop and give fertilizer by its advice.", "अगली फसल से पहले मिट्टी की जांच कराएं और उसी की सलाह से खाद दें।"], ["Make drains so that rain water does not stand in the field.", "नालियां बनाएं ताकि बारिश का पानी खेत में खड़ा न रहे।"]],
   mite: [["Check under the leaves every week in hot, dry weather.", "गर्म और सूखे मौसम में हर हफ्ते पत्तों के नीचे देखें।"], ["Keep field roads damp and weeds low, because dust and weeds help mites.", "खेत के रास्ते नम रखें और खरपतवार कम रखें, क्योंकि धूल और खरपतवार से मकड़ी बढ़ती है।"]],
 };
 export const HEALTHY: { summary: Pair; steps: Pair[] } = {

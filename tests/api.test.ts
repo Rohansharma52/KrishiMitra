@@ -1,9 +1,11 @@
+import { createSign, generateKeyPairSync } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import auth from "../api/auth/[action]";
 import ai, { officialLink } from "../api/ai/[task]";
 import farm from "../api/farm";
+import feedback from "../api/feedback";
 import history from "../api/history";
 import mandi from "../api/mandi";
 import { sql } from "../api/_lib/db";
@@ -27,7 +29,7 @@ beforeAll(async () => {
     for await (const chunk of req) body += chunk;
     req.body = body ? JSON.parse(body) : undefined;
     req.query = { ...Object.fromEntries(url.searchParams), action: name, task: name };
-    const routes: Record<string, ApiHandler> = { auth, ai, farm, history, mandi };
+    const routes: Record<string, ApiHandler> = { auth, ai, farm, feedback, history, mandi };
     await routes[group](req, res);
   }).listen(0);
   base = `http://localhost:${(server.address() as AddressInfo).port}/api`;
@@ -101,6 +103,51 @@ describe("sign in", () => {
     const { data } = await call("auth/send-code", { to: "hash@example.com" });
     const rows = await sql("SELECT * FROM otp_codes");
     expect(JSON.stringify(rows)).not.toContain(data.devCode);
+  });
+});
+
+describe("Google sign-in", () => {
+  const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const other = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const token = (change: object = {}, key = pair.privateKey, header: object = {}) => {
+    const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    const text = `${encode({ alg: "RS256", kid: "k1", ...header })}.${encode({ iss: "https://accounts.google.com", aud: "our-app", exp: Date.now() / 1000 + 600, email: "Asha@Gmail.com", email_verified: true, name: "Asha", ...change })}`;
+    return `${text}.${createSign("RSA-SHA256").update(text).sign(key, "base64url")}`;
+  };
+  const google = () => upstream(() => ({ body: { keys: [{ ...pair.publicKey.export({ format: "jwk" }), kid: "k1" }] } }));
+  it("signs in with a token that Google signed for this app, and joins the email account", async () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "our-app");
+    google();
+    const first = await call("auth/google", { credential: token() });
+    expect(first.data.user).toMatchObject({ email: "asha@gmail.com", name: "Asha" });
+    await sql("DELETE FROM otp_codes");
+    expect((await signIn("asha@gmail.com")).data.user.id).toBe(first.data.user.id);
+  });
+  it("refuses tokens for another app, unverified, expired, wrongly signed or unsigned", async () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "our-app");
+    google();
+    const bad = [token({ aud: "another-app" }), token({ email_verified: false }), token({ exp: 1 }), token({ iss: "https://evil.example" }), token({}, other.privateKey), token({}, pair.privateKey, { alg: "none" }), `${token().split(".").slice(0, 2).join(".")}.`, "not-a-token-at-all-really"];
+    for (const credential of bad) expect((await call("auth/google", { credential })).status, credential.slice(0, 20)).toBe(401);
+  });
+  it("is off when no client id is set", async () => {
+    google();
+    expect((await call("auth/config")).data.google).toBe("");
+    expect((await call("auth/google", { credential: token({ aud: "" }) })).status).toBe(401);
+  });
+});
+
+describe("feedback", () => {
+  it("is open to all, but only the owner can read it", async () => {
+    await sql("DELETE FROM otp_codes");
+    expect((await call("feedback", { about: "scan", subject: "tomato_late_blight", good: true, lang: "hi" })).status).toBe(201);
+    expect((await call("feedback", { about: "words", subject: "Mandi", text: "Say bazaar", lang: "mr" })).status).toBe(201);
+    expect((await call("feedback", { about: "app", lang: "hi" })).status).toBe(400);
+    expect((await call("feedback")).status).toBe(401);
+    vi.stubEnv("ADMIN_EMAILS", "owner@example.com");
+    expect((await call("feedback", undefined, { cookie: (await signIn("nosy@example.com")).cookie })).status).toBe(403);
+    const { data } = await call("feedback", undefined, { cookie: (await signIn("owner@example.com")).cookie });
+    expect(data.totals.find((row: { about: string }) => row.about === "scan")).toMatchObject({ yes: 1, no: 0 });
+    expect(data.notes).toEqual([expect.objectContaining({ about: "words", text: "Say bazaar" })]);
   });
 });
 

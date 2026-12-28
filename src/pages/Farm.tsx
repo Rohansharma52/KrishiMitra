@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { FieldWeek } from "@/components/FieldWeek";
 import { LocateButton, PlaceFields } from "@/components/PlacePicker";
 import { Stage } from "@/components/Stage";
+import { Useful } from "@/components/Useful";
 import { Choices, Field, Listen, Loading, Problem } from "@/components/ui";
 import { cropById, FARM_CROPS } from "@/data/crops";
 import { METHODS, SOILS } from "@/data/farming";
@@ -94,6 +95,7 @@ function Report({ farm, onEdit }: { farm: Farm; onEdit: () => void }) {
       </Stage>
       {weather.isPending ? <Loading /> : !weather.data ? <Problem error={weather.error} retry={() => weather.refetch()} /> : <div className="rounded-lg bg-[#0a2622] print:bg-white"><FieldWeek days={weather.data.days} plan={plan} /></div>}
       <dl className="my-6 grid grid-cols-2 gap-5 border-y border-line py-5 sm:grid-cols-4">{facts.map(([label, value]) => <div key={label}><dt className="text-soft">{t(label)}</dt><dd className="font-semibold">{value}</dd></div>)}</dl>
+      {words && <div className="mb-6"><Useful about="advice" subject={`${farm.crop}: ${words.title}`} question={t("Was this watering advice right for your field?")} /></div>}
       {plan && plan.age >= 0 && (
         <details className="panel p-5"><summary className="font-display text-lg font-bold">{t("How this advice is worked out")}</summary>
           <div className="mt-3 max-w-prose space-y-3">

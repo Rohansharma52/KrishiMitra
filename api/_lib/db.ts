@@ -46,6 +46,15 @@ const SCHEMA = [
      result jsonb NOT NULL,
      created_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS scans_user_idx ON scans (user_id, id DESC)`,
+  `CREATE TABLE IF NOT EXISTS feedback (
+     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+     user_id uuid REFERENCES users(id) ON DELETE CASCADE,
+     about text NOT NULL,
+     subject text NOT NULL DEFAULT '',
+     good boolean,
+     text text NOT NULL DEFAULT '',
+     lang text NOT NULL,
+     created_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE TABLE IF NOT EXISTS ai_usage (
      day date NOT NULL,
      who text NOT NULL,

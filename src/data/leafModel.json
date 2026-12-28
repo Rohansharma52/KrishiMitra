@@ -1,5 +1,5 @@
 {
- "file": "/models/leaf-v1.bin",
+ "file": "/models/leaf-v2.bin",
  "classes": [
   "apple_scab",
   "apple_black_rot",
@@ -28,15 +28,47 @@
   "tomato_yellow_curl",
   "tomato_mosaic",
   "tomato_healthy",
+  "wheat_yellow_rust",
+  "wheat_brown_rust",
+  "wheat_black_rust",
+  "wheat_powdery_mildew",
+  "wheat_septoria",
+  "wheat_leaf_blight",
+  "wheat_loose_smut",
+  "wheat_healthy",
+  "cotton_bacterial_blight",
+  "cotton_leaf_curl",
+  "cotton_jassid",
+  "cotton_reddening",
+  "cotton_healthy",
+  "rice_bacterial_blight",
+  "rice_blast",
+  "rice_brown_spot",
+  "rice_tungro",
   "other_plant"
  ],
  "temperature": 0.75,
  "sure": {
-  "any": null,
-  "known": 0.82
+  "wheat": 0.5,
+  "paddy": null,
+  "cotton": 0.5,
+  "apple": 0.69,
+  "grape": 0.69,
+  "maize": 0.69,
+  "pepper": 0.69,
+  "potato": 0.69,
+  "tomato": 0.69
  },
  "ownCrop": 0.3,
  "tests": {
-  "field_sure": 83
+  "apple": 90,
+  "grape": 90,
+  "maize": 90,
+  "pepper": 90,
+  "potato": 90,
+  "tomato": 90,
+  "wheat": 93,
+  "cotton": 96,
+  "paddy": 0
  }
 }
