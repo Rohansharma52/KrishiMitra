@@ -12,15 +12,16 @@ Live: https://sahayak-ai-sandy.vercel.app
 
 | Page | Where the answer comes from |
 | --- | --- |
-| Live location | The phone's position, rounded to about 1 km, matched to a district by BigDataCloud |
+| Live location | The phone's position, rounded to about 1 km, matched to a district by BigDataCloud, or to the nearest district centre when that does not answer |
 | Today, My farm | FAO-56 daily soil water balance using reference evapotranspiration and rain from Open-Meteo |
 | Mandi | Daily reports from data.gov.in, compared with the government support price (MSP) |
 | Weather | Open-Meteo forecast, asked by the phone, or by our server when that fails. Warnings and the spraying window are computed from it |
 | Check crop | [Our own model](ml/README.md), running on the phone, for nine crops. Gemini when it is not sure and for other crops |
-| Ask | Gemini, with the farm, crop stage and forecast as context |
+| Ask | Gemini, with the farm, forecast, today's mandi prices, support prices and scheme details given to it. It is told to quote only those figures |
 | Feedback | One tap after each answer, and a page for wrong words. Only the owner can read it |
 | Schemes | A checked list of central schemes, plus the government's own list for each state |
 | Sign in | Google, or a one-time code by email or SMS, then a five-step farmer registration |
+| Your privacy | What is stored, who else receives something, and how to delete it |
 | My details | Matched with the main published rules of eight central schemes, on the device, with the reason shown |
 
 When a source is down, the page says so. It never fills the gap with sample data.
@@ -92,7 +93,7 @@ npm run build   # type-check and bundle
 - The irrigation plan is an estimate from district weather, not a field sensor. It assumes the soil was full after the last irrigation.
 - A photo cannot confirm a plant disease. The app says so and points to the Krishi Vigyan Kendra.
 - Mandi coverage depends on which markets reported that day.
-- Support prices and scheme rules are kept in `src/data` and need an update when the government changes them.
+- Support prices and scheme rules are kept in `src/data` and need an update when the government changes them. The pages say so when they may be old, and a monthly workflow (`data-review.yml`) fails when they are due for a check.
 - Hindi and English are complete. Marathi, Punjabi, Bengali, Telugu, Tamil and Kannada ship with the main words, and longer text is translated by AI on first use, which needs `GEMINI_API_KEY`. These six have not been reviewed by native speakers.
 - The per-minute request limit is kept in each function's memory. Daily AI shares and the limits on sign-in codes are in the database.
 - Gemini's own accuracy on crop photos has not been measured.
