@@ -85,7 +85,7 @@ test("a farmer can say that an answer was wrong", async ({ page }) => {
   await expect(page.getByText("Thank you.")).toBeVisible();
 });
 
-for (const path of ["/", "/ask", "/scan", "/mandi", "/farm", "/weather", "/schemes", "/calendar", "/account", "/feedback"]) {
+for (const path of ["/", "/ask", "/scan", "/mandi", "/farm", "/weather", "/schemes", "/calendar", "/account", "/feedback", "/privacy"]) {
   test(`${path} is accessible and fits a small phone`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.addInitScript(() => localStorage.setItem("km.v3.place", JSON.stringify({ state: "Uttar Pradesh", district: "Meerut", lat: 29, lon: 77.7 })));
