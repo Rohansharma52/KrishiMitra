@@ -25,7 +25,7 @@ const config: ApiHandler = async (_req, res) => {
   const ready = hasDatabase();
   const available = channels();
   const local = !isProduction();
-  return res.status(200).json({ accounts: ready, sms: ready && (available.sms || local), email: ready && (available.email || local) });
+  return res.status(200).json({ accounts: ready, sms: ready && (available.sms || local), email: ready && (available.email || local), search: process.env.GEMINI_SEARCH === "on" });
 };
 
 const sendCode: ApiHandler = async (req, res) => {

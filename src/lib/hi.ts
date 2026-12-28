@@ -166,4 +166,6 @@ export const hi: Record<string, string> = {
   "Ask your state whether applications are open.": "अपने राज्य से पूछें कि आवेदन खुले हैं या नहीं।",
   "You must be 18 or older to register": "पंजीकरण के लिए उम्र 18 साल या ज्यादा होनी चाहिए",
   "Enter your land in acres": "जमीन एकड़ में भरें",
+  "Open the government's list": "सरकारी सूची खोलें",
+  "Opens myScheme, the government's own site, at the schemes of your state.": "सरकार की अपनी साइट myScheme पर आपके राज्य की योजनाएं खुलेंगी।",
 };

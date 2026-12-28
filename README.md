@@ -14,7 +14,7 @@ Live: https://sahayak-ai-sandy.vercel.app
 | Weather | Open-Meteo forecast. Warnings and the spraying window are computed from it |
 | Check crop | [Our own model](ml/README.md), running on the phone, for six crops. Gemini when it is not sure and for other crops |
 | Ask | Gemini, with the farm, crop stage and forecast as context |
-| Schemes | A checked list of central schemes, plus a state search that must cite its sources |
+| Schemes | A checked list of central schemes, plus the government's own list for each state |
 | Sign in | One-time code by email or SMS, then a five-step farmer registration |
 | My details | Matched with the main published rules of eight central schemes, on the device, with the reason shown |
 
@@ -89,7 +89,7 @@ npm run build   # type-check and bundle
 - Hindi and English are complete. Marathi, Punjabi, Bengali, Telugu, Tamil and Kannada ship with the main words, and longer text is translated by AI on first use, which needs `GEMINI_API_KEY`. These six have not been reviewed by native speakers.
 - The per-minute request limit is kept in each function's memory. Daily AI shares and the limits on sign-in codes are in the database.
 - Gemini's own accuracy on crop photos has not been measured.
-- State scheme search needs Google Search in the Gemini API, which the free plan may not allow. The page always links to the government's own list for the state.
+- The AI search for state schemes needs Google Search in the Gemini API, which the free plan does not include. It is off unless `GEMINI_SEARCH=on`; until then the page opens the government's own list for the state.
 
 ## Data and credits
 

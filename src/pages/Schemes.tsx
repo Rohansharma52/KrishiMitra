@@ -38,7 +38,7 @@ const officialList = (state: string) =>
   /islands|nicobar|dadra|daman|ladakh|lakshadweep|puducherry|chandigarh/i.test(state) || !state ? "https://www.myscheme.gov.in/" : `https://www.myscheme.gov.in/search/state/${encodeURIComponent(state)}`;
 
 export default function Schemes() {
-  const { t, lang, place, farm, user } = useApp();
+  const { t, lang, place, farm, user, config } = useApp();
   const farmer = user?.profile ?? null;
   const ranked = SCHEMES.map((scheme) => ({ scheme, fits: farmer && fit(scheme.id, farmer, new Date().getFullYear()) }))
     .sort((a, b) => (a.fits && b.fits ? ["likely", "ask", "unlikely"].indexOf(a.fits.verdict) - ["likely", "ask", "unlikely"].indexOf(b.fits.verdict) : 0));
@@ -57,6 +57,12 @@ export default function Schemes() {
       </section>
       <section className="panel mt-10 p-5">
         <h2>{t("Find schemes from your state")}</h2>
+        {!config.search && <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          <Field label={t("State")}><StateSelect value={form.state} onChange={(state) => set({ state })} /></Field>
+          <a className="btn btn-primary" href={officialList(form.state)} target="_blank" rel="noreferrer">{t("Open the government's list")} <ExternalLink size={18} aria-hidden /></a>
+          <p className="max-w-prose text-soft sm:col-span-2">{t("Opens myScheme, the government's own site, at the schemes of your state.")}</p>
+        </div>}
+        {config.search && <>
         <p className="mb-4 max-w-prose text-soft">{t("AI searches the web and shows its sources. Read the official page before you apply.")}</p>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event: FormEvent) => { event.preventDefault(); find.mutate(); }}>
           <Field label={t("State")}><StateSelect value={form.state} onChange={(state) => set({ state })} /></Field>
@@ -74,6 +80,7 @@ export default function Schemes() {
               <p className="mt-4 text-sm"><strong>{t("Sources")}: </strong>{find.data.sources.map((source, index) => <span key={source.url}>{index > 0 && ", "}<a className="link" href={source.url} target="_blank" rel="noreferrer">{source.title}</a></span>)}</p></>
           ))}
         </div>
+        </>}
       </section>
     </>
   );

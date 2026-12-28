@@ -10,7 +10,8 @@ export interface User { id: string; phone: string | null; email: string | null; 
 export interface Place { state: string; district: string; lat: number; lon: number }
 export type Motion = "on" | "off";
 export type Theme = "system" | "light" | "dark";
-interface AuthConfig { accounts: boolean; sms: boolean; email: boolean }
+/** `search` is off unless the server has a Gemini plan that includes Google Search. */
+interface AuthConfig { accounts: boolean; sms: boolean; email: boolean; search: boolean }
 
 interface App {
   lang: Lang;
@@ -35,7 +36,7 @@ interface App {
 }
 
 const Context = createContext<App | null>(null);
-const NO_ACCOUNTS: AuthConfig = { accounts: false, sms: false, email: false };
+const NO_ACCOUNTS: AuthConfig = { accounts: false, sms: false, email: false, search: false };
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
