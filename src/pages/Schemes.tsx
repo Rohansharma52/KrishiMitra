@@ -7,7 +7,8 @@ import { Stage } from "@/components/Stage";
 import { Field, Listen, Problem } from "@/components/ui";
 import { SCHEMES, SCHEMES_CHECKED } from "@/data/schemes";
 import { api } from "@/lib/api";
-import { formatDay } from "@/lib/dates";
+import { formatDay, today } from "@/lib/dates";
+import { schemesAreOld } from "@/lib/facts";
 import { fit, type Fit } from "@/lib/eligibility";
 import { useApp } from "@/state/app";
 
@@ -52,6 +53,7 @@ export default function Schemes() {
       <section>
         <h2>{t("Central schemes")}</h2>
         <p className="mb-2 text-sm text-soft">{t("Checked on {date}. Rules change, so confirm on the official site.", { date: formatDay(SCHEMES_CHECKED, lang, { day: "numeric", month: "long", year: "numeric" }) })}</p>
+        {schemesAreOld(today()) && <p className="mb-2 font-semibold">{t("This information is more than six months old. Confirm it on the official site first.")}</p>}
         {farmer ? <p className="mb-4 max-w-prose rounded bg-sunk p-4">{t("Sorted with your details. This is a first check of the main rules. The office decides.")} <Link className="link" to="/register">{t("Edit my details")}</Link></p> : <p className="mb-4 max-w-prose rounded bg-sunk p-4">{t("Add your details to see which schemes may fit you.")} <Link className="link" to={user ? "/register" : "/sign-in"}>{user ? t("Add my details") : t("Sign in")}</Link></p>}
         <div className="border-t border-line">{ranked.map(({ scheme, fits }) => <Entry key={scheme.id} fits={fits} name={lang === "hi" ? scheme.hi : scheme.name} benefit={t(scheme.benefit)} who={t(scheme.who)} how={t(scheme.how)} link={scheme.link} phone={scheme.phone} />)}</div>
       </section>

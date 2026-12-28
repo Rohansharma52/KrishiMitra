@@ -6,7 +6,8 @@ import { Field, Loading, Problem } from "@/components/ui";
 import { commodityHindi } from "@/data/commodities";
 import { CROPS, MSP_SEASONS, type Crop } from "@/data/crops";
 import { placeName } from "@/data/indiaData";
-import { formatDay } from "@/lib/dates";
+import { formatDay, today } from "@/lib/dates";
+import { mspIsOld } from "@/lib/facts";
 import { groupByCommodity, profit, sameDistrict, useMandi, type CommodityGroup, type MandiRecord } from "@/lib/mandi";
 import { rupees } from "@/lib/format";
 import { useApp } from "@/state/app";
@@ -96,6 +97,7 @@ function SupportPrices() {
         <tbody>{CROPS.filter((crop) => crop.msp).map((crop) => <tr key={crop.id} className="border-b border-line"><td className="py-2 pr-4 font-semibold">{t(crop.name)}</td><td className="pr-4">{t({ kharif: "Kharif", rabi: "Rabi", annual: "Sugar season" }[crop.msp!.season])} {MSP_SEASONS[crop.msp!.season]}</td><td className="pr-4 text-right font-bold">{rupees(crop.msp!.price)}</td><td className="pr-4 text-right">{rupees(crop.msp!.cost)}</td></tr>)}</tbody>
       </table></div>
       <p className="mt-3 max-w-prose text-sm text-soft">{t("Rupees per quintal, as approved by the Cabinet Committee on Economic Affairs in May and September 2026. Sugarcane shows the fair and remunerative price.")}</p>
+      {(["kharif", "rabi", "annual"] as const).some((season) => mspIsOld(season, today())) && <p className="mt-3 max-w-prose font-semibold">{t("The government may have announced newer support prices. Confirm before you sell.")}</p>}
     </details>
   );
 }
