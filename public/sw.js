@@ -1,6 +1,6 @@
 // Lets the app open, and leaves be checked, in a field without signal.
-const VERSION = "km-1";
-const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/models/leafnet.wasm", "/models/leaf-v1.bin"];
+const VERSION = "km-2";
+const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/models/leafnet.wasm", "/models/leaf-v2.bin"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

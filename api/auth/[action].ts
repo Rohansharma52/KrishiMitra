@@ -2,7 +2,9 @@ import { createHmac, randomInt } from "node:crypto";
 import { z } from "zod";
 import { hasDatabase, sql } from "../_lib/db.js";
 import { channels, sendEmail, sendSms } from "../_lib/delivery.js";
+import { googleClientId, googleEmail } from "../_lib/google.js";
 import { ApiError, clientIp, handler, isProduction, param, type ApiHandler } from "../_lib/http.js";
+import { rateLimit } from "../_lib/rateLimit.js";
 import { USER_COLUMNS, currentUser, endSession, requireUser, safeEqual, secret, startSession, type User } from "../_lib/session.js";
 import { parse } from "../_lib/validate.js";
 
@@ -25,7 +27,7 @@ const config: ApiHandler = async (_req, res) => {
   const ready = hasDatabase();
   const available = channels();
   const local = !isProduction();
-  return res.status(200).json({ accounts: ready, sms: ready && (available.sms || local), email: ready && (available.email || local), search: process.env.GEMINI_SEARCH === "on" });
+  return res.status(200).json({ accounts: ready, sms: ready && (available.sms || local), email: ready && (available.email || local), search: process.env.GEMINI_SEARCH === "on", google: ready ? googleClientId() : "" });
 };
 
 const sendCode: ApiHandler = async (req, res) => {
@@ -87,6 +89,18 @@ const verifyCode: ApiHandler = async (req, res) => {
   return res.status(200).json({ user });
 };
 
+const google: ApiHandler = async (req, res) => {
+  rateLimit(`google:${clientIp(req)}`, 20);
+  const { credential } = parse(z.object({ credential: z.string().min(20).max(4096) }), req.body);
+  const { email, name } = await googleEmail(credential);
+  const [user] = await sql<User>(
+    `INSERT INTO users (email, name) VALUES ($1, $2) ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email RETURNING ${USER_COLUMNS}`,
+    [email, name],
+  );
+  startSession(res, user.id);
+  return res.status(200).json({ user });
+};
+
 /** Only what changes an answer in the app. No Aadhaar, bank or land record numbers. */
 const nutrient = z.number().min(0).max(5000).nullable();
 const profile = z.object({
@@ -126,6 +140,7 @@ const routes: Record<string, [string[], ApiHandler]> = {
   config: [["GET"], config],
   "send-code": [["POST"], sendCode],
   "verify-code": [["POST"], verifyCode],
+  google: [["POST"], google],
   me: [["GET", "PATCH", "DELETE"], me],
   logout: [["POST"], logout],
 };

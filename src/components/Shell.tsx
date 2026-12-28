@@ -55,6 +55,7 @@ function Footer() {
         <div>
           <Mark />
           <p className="mt-4 max-w-[46ch] text-white/75">{t("Weather from Open-Meteo, mandi prices from data.gov.in, support prices from the Government of India, district names from TheMapsDaily. Advice is an estimate, so look at your field before you act.")}</p>
+          <p className="mt-4"><Link to="/feedback" viewTransition className="btn btn-glass px-4">{t("Tell us what you think")}</Link></p>
           <p className="mt-3 text-white/75">{t("This is an independent project, not a government website.")}</p>
         </div>
         <div className="md:text-right">

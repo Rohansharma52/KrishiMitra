@@ -21,7 +21,7 @@ describe("leaf knowledge", () => {
       if (value && typeof value === "object") Object.values(value).forEach(collect);
     };
     [LEAF_CROPS, LEAF_PROBLEMS, OTHER_CAUSES, CAUSE_STEPS, CAUSE_PREVENTION, HEALTHY].forEach(collect);
-    expect(pairs.length).toBe(6 + 21 * 4 + 3 * 2 + 5 * 2 * 2 + 3);
+    expect(pairs.length).toBe(Object.keys(LEAF_CROPS).length + Object.keys(LEAF_PROBLEMS).length * 4 + Object.keys(OTHER_CAUSES).length * 2 + Object.keys(CAUSE_STEPS).length * 4 + 3);
     expect(pairs.map((pair) => pair[0]).join(" ")).not.toMatch(/mancozeb|metalaxyl|copper|streptocycl|imidacloprid|chlorothalonil/i);
   });
 });
@@ -42,7 +42,7 @@ describe("what the phone may say alone", () => {
 
 describe("leaf model in WebAssembly", async () => {
   const bytes = (path: string) => { const file = readFileSync(path); return file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer; };
-  const run = await startEngine(bytes("public/models/leafnet.wasm"), bytes("public/models/leaf-v1.bin"));
+  const run = await startEngine(bytes("public/models/leafnet.wasm"), bytes("public/models/leaf-v2.bin"));
   it.each(samples)("matches PyTorch on $file", ({ file, probabilities }) => {
     const rgb = new Uint8Array(bytes(`tests/fixtures/${file}`));
     const rgba = new Uint8ClampedArray((rgb.length / 3) * 4);

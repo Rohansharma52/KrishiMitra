@@ -6,19 +6,21 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Shell } from "@/components/Shell";
 import { Loading } from "@/components/ui";
 import { RequestError } from "@/lib/api";
+import Ask from "@/pages/Ask";
+import Scan from "@/pages/Scan";
+import Mandi from "@/pages/Mandi";
+import FarmPage from "@/pages/Farm";
+import WeatherPage from "@/pages/Weather";
+import Schemes from "@/pages/Schemes";
+import Calendar from "@/pages/Calendar";
 import Home from "@/pages/Home";
 import { AppProvider } from "@/state/app";
 
-const Ask = lazy(() => import("@/pages/Ask"));
-const Scan = lazy(() => import("@/pages/Scan"));
-const Mandi = lazy(() => import("@/pages/Mandi"));
-const FarmPage = lazy(() => import("@/pages/Farm"));
-const WeatherPage = lazy(() => import("@/pages/Weather"));
-const Schemes = lazy(() => import("@/pages/Schemes"));
-const Calendar = lazy(() => import("@/pages/Calendar"));
+// The pages a farmer opens in the field come with the app. These are used once or rarely.
 const Account = lazy(() => import("@/pages/Account"));
 const SignIn = lazy(() => import("@/pages/SignIn"));
 const Register = lazy(() => import("@/pages/Register"));
+const Feedback = lazy(() => import("@/pages/Feedback"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 const queryClient = new QueryClient({
@@ -59,6 +61,7 @@ const router = createBrowserRouter([
       { path: "/calendar", element: <Calendar /> },
       { path: "/account", element: <Account /> },
       { path: "/sign-in", element: <SignIn /> },
+      { path: "/feedback", element: <Feedback /> },
       { path: "/register", element: <Register /> },
       { path: "/login", element: <Navigate to="/sign-in" replace /> },
       { path: "*", element: <NotFound /> },

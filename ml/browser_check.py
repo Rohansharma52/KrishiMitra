@@ -1,24 +1,31 @@
-"""Measures what the farmer really gets: PlantDoc test files through the app's own code in Chrome.
+"""Measures what the farmer really gets: the original test files through the app's own code in Chrome.
 
-Usage: start `npx vite --port 5199`, then run browser_check.py DATA_FOLDER http://127.0.0.1:5199
-Adds the result to results.json, which is the number shown in the app.
+Run from the data folder, with `npx vite --port 5199` running: python browser_check.py APP_FOLDER http://127.0.0.1:5199
+The numbers it writes are the ones the app shows.
 """
-import json, os, re, sys
+
+import json, os, sys
+import numpy as np
 from playwright.sync_api import sync_playwright
 
-DATA, APP = sys.argv[1], sys.argv[2]
-HERE = os.path.dirname(os.path.abspath(__file__))
-folders = {}
-exec(re.search(r"^PD = \{.*?^\}", open(f"{HERE}/prep.py").read(), re.M | re.S).group(0), folders)
-CLASSES = json.load(open(f"{DATA}/classes.json"))
-TEST = f"{DATA}/plantdoc/test"
-JOBS = [(f"{TEST}/{d}/{f}", CLASSES[c]) for d, c in folders["PD"].items() if os.path.isdir(f"{TEST}/{d}") for f in sorted(os.listdir(f"{TEST}/{d}"))]
-SCRIPT = """async (crops) => {
+APP, URL = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.getcwd())
+import data  # noqa: E402
+
+Z = np.load("table.npz")
+leaked = set(json.load(open("leaked_test.json")))
+crop = lambda name: "paddy" if name.startswith("rice_") else name.split("_")[0]
+JOBS = [
+    (data.R[i][0], data.CL[Z["y"][i]])
+    for i in np.flatnonzero((Z["split"] == "test") & Z["ok"] & np.isin(Z["src"], ["plantdoc", "fieldpv", "wheat", "cotton", "rice"]))
+    if data.R[i][0] not in leaked and data.CL[Z["y"][i]] != "other_plant"
+]
+SCRIPT = """async ([from, crops]) => {
   const { checkLeaf } = await import('/src/lib/leafModel.ts');
   const { decide } = await import('/src/lib/leafDecision.ts');
   const out = [];
   for (let i = 0; i < crops.length; i++) {
-    const photo = await createImageBitmap(await (await fetch('/photo/' + i)).blob(), { imageOrientation: 'from-image' });
+    const photo = await createImageBitmap(await (await fetch('/photo/' + (from + i))).blob(), { imageOrientation: 'from-image' });
     const scale = Math.min(1, 1024 / Math.max(photo.width, photo.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(photo.width * scale); canvas.height = Math.round(photo.height * scale);
@@ -29,21 +36,39 @@ SCRIPT = """async (crops) => {
   }
   return out;
 }"""
+answers = []
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"), args=["--no-sandbox"])
     page = browser.new_page()
     page.route("**/photo/*", lambda route: route.fulfill(path=JOBS[int(route.request.url.split("/")[-1])][0]))
-    page.goto(f"{APP}/scan")
-    answers = page.evaluate(SCRIPT, [truth.split("_")[0] for _, truth in JOBS])
+    page.goto(f"{URL}/scan")
+    for at in range(0, len(JOBS), 100):
+        answers += page.evaluate(SCRIPT, [at, [crop(truth) for _, truth in JOBS[at : at + 100]]])
     browser.close()
-right = [answer == truth for (answer, _), (_, truth) in zip(answers, JOBS)]
-sure = [ok for ok, (_, was_sure) in zip(right, answers) if was_sure]
-result = {"photos": len(JOBS), "right": round(100 * sum(right) / len(right), 1), "sure_photos": len(sure), "sure_right": round(100 * sum(sure) / len(sure), 1)}
-print(result)
-report = json.load(open(f"{HERE}/results.json"))
-report["browser_field_known"] = result
-json.dump(report, open(f"{HERE}/results.json", "w"), indent=1)
-card = f"{HERE}/../src/data/leafModel.json"
+rows = [(crop(truth), answer == truth, was_sure) for (answer, was_sure), (_, truth) in zip(answers, JOBS)]
+
+
+def summary(crops):
+    part = [row for row in rows if row[0] in crops]
+    sure = [right for _, right, was_sure in part if was_sure]
+    return {
+        "photos": len(part),
+        "right": round(100 * sum(r[1] for r in part) / len(part), 1),
+        "sure_photos": len(sure),
+        "sure_right": round(100 * sum(sure) / len(sure), 1) if sure else None,
+    }
+
+
+OLDER = ["apple", "grape", "maize", "pepper", "potato", "tomato"]
+result = {"six_older_crops": summary(OLDER), **{name: summary([name]) for name in ["wheat", "cotton", "paddy", *OLDER]}}
+print(json.dumps(result, indent=1))
+report = json.load(open(f"{APP}/ml/results.json"))
+report["in_chrome"] = result
+json.dump(report, open(f"{APP}/ml/results.json", "w"), indent=1)
+card = f"{APP}/src/data/leafModel.json"
 model = json.load(open(card))
-model["tests"] = {"field_sure": round(result["sure_right"])}
+# Crops with few test photos share one number, because 20 photos cannot carry one of their own.
+model["tests"] = {name: round(result["six_older_crops"]["sure_right"]) for name in OLDER} | {
+    name: round(result[name]["sure_right"] or 0) for name in ("wheat", "cotton", "paddy")
+}
 json.dump(model, open(card, "w"), indent=1)

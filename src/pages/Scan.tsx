@@ -120,7 +120,7 @@ export default function Scan() {
               {"by" in check.data.scan && photo && <button className="btn btn-plain" onClick={() => check.mutate({ photo: photo.canvas, crop, second: true })}>{t("Ask Google's AI as well")}</button>}
             </div>
           ) : (
-            <p className="max-w-prose text-soft">{t("Apple, grape, maize, chilli, potato and tomato leaves are checked on your phone. When the phone is not sure, or for other crops, the photo goes to Google's AI. Krishi Mitra does not store it.")}</p>
+            <p className="max-w-prose text-soft">{t("Wheat, cotton, tomato, potato, maize, chilli, apple and grape leaves are checked on your phone. When the phone is not sure, or for other crops, the photo goes to Google's AI. Krishi Mitra does not store it.")}</p>
           )}
         </div>
       </div>

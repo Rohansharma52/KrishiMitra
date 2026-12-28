@@ -1,5 +1,5 @@
 import { CAUSE_PREVENTION, CAUSE_STEPS, HEALTHY, LEAF_CROPS, LEAF_PROBLEMS, OTHER_CAUSES, type Crop, type Pair } from "@/data/leafProblems";
-import type { Guess } from "@/lib/leafDecision";
+import { cropOf, type Guess } from "@/lib/leafDecision";
 import { useApp } from "@/state/app";
 
 export interface DiagnosisResult {
@@ -41,4 +41,4 @@ export function useWords() {
   };
 }
 
-export const phoneScan = (guesses: Guess[], sure: boolean): PhoneScan => ({ by: "phone", crop: guesses[0].id.split("_")[0] as Crop, guesses, sure });
+export const phoneScan = (guesses: Guess[], sure: boolean): PhoneScan => ({ by: "phone", crop: cropOf(guesses[0].id), guesses, sure });

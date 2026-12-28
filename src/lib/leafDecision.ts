@@ -9,7 +9,7 @@ export interface LeafCheck {
   guesses: Guess[];
 }
 
-const cropOf = (id: string) => id.split("_")[0];
+export const cropOf = (id: string): Crop => (id.startsWith("rice_") ? "paddy" : (id.split("_")[0] as Crop));
 
 /** Turns raw model scores into calibrated shares that add up to one. */
 export function shares(scores: ArrayLike<number>, temperature = model.temperature): number[] {
@@ -26,15 +26,15 @@ export function shares(scores: ArrayLike<number>, temperature = model.temperatur
  */
 export function decide(probabilities: number[], crop: Crop | null): LeafCheck {
   let guesses = model.classes.map((id, index) => ({ id, share: probabilities[index] }));
-  // Without the crop the model never reached 90% on validation photos, so it only suggests.
-  let limit: number | null = model.sure.any;
+  // Without the crop, or for a crop whose limit is null, the model was not reliable enough to answer alone.
+  let limit: number | null = null;
   let matches = true;
   if (crop) {
     const own = guesses.filter((guess) => cropOf(guess.id) === crop);
     const mass = own.reduce((sum, guess) => sum + guess.share, 0);
     matches = mass >= model.ownCrop;
     guesses = own.map((guess) => ({ ...guess, share: guess.share / Math.max(mass, 1e-9) }));
-    limit = model.sure.known;
+    limit = model.sure[crop];
   }
   guesses.sort((a, b) => b.share - a.share);
   if (guesses[0].id === "other_plant") return { sure: false, guesses: [] };

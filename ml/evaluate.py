@@ -1,100 +1,147 @@
-"""Chooses temperature and confidence limits on validation photos, then measures once on the test photos.
+"""Chooses the confidence limits and measures once on clean test photos."""
+import json, sys, numpy as np, torch, torch.nn.functional as F
+from net import make
 
-Two test sets are kept apart on purpose: laboratory photos (one leaf on a plain
-background) flatter every plant disease model, field photos show what a farmer gets.
-"""
+CL = json.load(open("classes.json"))
+OLD = json.load(open("classes_v1.json"))
+cr = lambda c: "paddy" if c.startswith("rice_") else c.split("_")[0]
+CROP = np.array([cr(c) for c in CL])
+CROPS = ["wheat", "paddy", "cotton", "apple", "grape", "maize", "pepper", "potato", "tomato"]
+OWN = 0.3
+Z = np.load("table.npz")
+X = np.load("all_x.npy", mmap_mode="r")
+y = Z["y"]
+src = Z["src"]
+val = np.load("val2.npy")
+test = np.flatnonzero((Z["split"] == "test") & Z["ok"])
+import data
 
-import json, sys
-import numpy as np, torch, torch.nn.functional as F
-
-DATA, OUT = sys.argv[1], sys.argv[2]
-sys.path.insert(0, DATA)
-from net import make  # noqa: E402
-
-CLASSES = json.load(open(f"{DATA}/classes.json"))
-CROP = np.array([c.split("_")[0] for c in CLASSES])
-CROPS = ["apple", "grape", "maize", "pepper", "potato", "tomato"]
-OWN_CROP = 0.3
+bad = set(json.load(open("leaked_test.json")))
+test = np.array([i for i in test if data.R[i][0] not in bad])
+print("clean test", len(test))
 
 
-def logits(net, X, ix):
-    """Same steps as the phone: middle 15/16 of the photo, 224 pixels, photo and mirror image averaged."""
-    out = []
+def logits(net, ix):
+    o = []
     with torch.inference_mode():
         for i in range(0, len(ix), 64):
             x = torch.from_numpy(X[ix[i : i + 64]]).permute(0, 3, 1, 2).float() / 255
             x = (F.interpolate(x[:, :, 8:248, 8:248], size=(224, 224), mode="bilinear", antialias=True) - 0.5) / 0.5
-            out.append((net(x) + net(x.flip(3))) / 2)
-    return torch.cat(out)
+            o.append((net(x) + net(x.flip(3))) / 2)
+    return torch.cat(o)
 
 
-def decide(p, y, known):
-    """Returns the answer, its share, and whether it may be given (before the confidence limit)."""
-    answers, share, allowed = np.zeros(len(p), int), np.zeros(len(p)), np.zeros(len(p), bool)
-    for i, row in enumerate(p):
-        if known and CROP[y[i]] in CROPS:
-            own = CROP == CROP[y[i]]
-            mass = row[own].sum()
-            row = np.where(own, row / max(mass, 1e-9), 0)
-            allowed[i] = mass >= OWN_CROP
-        else:
-            allowed[i] = True
-        answers[i] = row.argmax()
-        share[i] = row.max()
-        allowed[i] &= CLASSES[answers[i]] != "other_plant"
-    return answers, share, allowed
+def known(p, yy):
+    a = np.zeros(len(p), int)
+    s = np.zeros(len(p))
+    ok = np.zeros(len(p), bool)
+    for i, r in enumerate(p):
+        own = CROP == CROP[yy[i]]
+        m = r[own].sum()
+        q = np.where(own, r / max(m, 1e-9), 0)
+        a[i] = q.argmax()
+        s[i] = q.max()
+        ok[i] = m >= OWN
+    return a, s, ok
 
 
-def main():
-    net = make(len(CLASSES)).eval()
-    net.load_state_dict(torch.load(f"{DATA}/ema.pt", weights_only=True))
-    X, Y = np.load(f"{DATA}/train_x.npy", mmap_mode="r"), np.load(f"{DATA}/train_y.npy")
-    val = np.sort(np.load(f"{DATA}/val_ix.npy"))
-    lv, yv, fv = logits(net, X, val), Y[val, 0], Y[val, 1] == 1
-    # Calibrated on field photos only, because that is where the numbers are shown.
-    grid = np.linspace(0.4, 3, 53)
-    nll = [F.cross_entropy(lv[fv] / t, torch.from_numpy(yv[fv]).long()).item() for t in grid]
-    T = float(grid[int(np.argmin(nll))])
-    pv = (lv / T).softmax(1).numpy()
-
-    def limit(known, target=0.90):
-        a, s, ok = decide(pv[fv], yv[fv], known)
-        listed = np.isin(CROP[yv[fv]], CROPS) if known else np.ones(fv.sum(), bool)
-        for t in np.arange(0.5, 0.99, 0.01):
-            m = ok & listed & (s >= t)
-            if m.sum() >= 25 and (a[m] == yv[fv][m]).mean() >= target:
-                return round(float(t), 2)
-        return None  # never reached: the phone must not answer alone
-
-    sure = {"any": limit(False), "known": limit(True)}
-    XT, YT = np.load(f"{DATA}/test_x.npy", mmap_mode="r"), np.load(f"{DATA}/test_y.npy")
-    lt, yt, ft = logits(net, XT, np.arange(len(YT))), YT[:, 0], YT[:, 1] == 1
-    pt = (lt / T).softmax(1).numpy()
-    report = {"temperature": round(T, 2), "sure": sure, "tests": {}}
-    for name, m in (("lab", ~ft), ("field", ft)):
-        for known in (False, True):
-            a, s, ok = decide(pt[m], yt[m], known)
-            listed = np.isin(CROP[yt[m]], CROPS)
-            use = listed if known else np.ones(m.sum(), bool)
-            right = a == yt[m]
-            least = sure["known" if known else "any"]
-            given = ok & use & (s >= (least or 2))
-            top3 = np.array([y in np.argsort(-(np.where(CROP == CROP[y], r, 0) if known else r))[:3] for r, y in zip(pt[m], yt[m])])
-            report["tests"][f"{name}_{'known' if known else 'any'}"] = {
-                "photos": int(use.sum()),
-                "right": round(right[use].mean() * 100, 1),
-                "top3": round(top3[use].mean() * 100, 1),
-                "answered": round(given.sum() / use.sum() * 100, 1),
-                "sure_photos": int(given.sum()),
-                "sure_right": round(right[given].mean() * 100, 1) if given.any() else None,
-            }
-            if known:
-                report["tests"][f"{name}_crops"] = {
-                    c: [int((CROP[yt[m]] == c).sum()), round(right[CROP[yt[m]] == c].mean() * 100, 1)] for c in CROPS if (CROP[yt[m]] == c).any()
-                }
-    print(json.dumps(report, indent=1))
-    json.dump(report, open(OUT, "w"), indent=1)
-    np.savez("/tmp/eval.npz", pt=pt, yt=yt, ft=ft)
+name = sys.argv[1]
+net = make(len(CL)).eval()
+net.load_state_dict(torch.load(name, weights_only=True))
+g = np.linspace(0.4, 2.5, 43)
+lt = logits(net, test)
+yt = y[test]
+tc = CROP[yt]
+ts = src[test]
+fl = np.isin(ts, ["plantdoc", "fieldpv"])
+L = np.isin(tc, CROPS)
+old_ = np.isin(tc, CROPS[3:]) & fl
+fit = lambda l, t: float(g[int(np.argmin([F.cross_entropy(l / k, torch.from_numpy(t)).item() for k in g]))])
 
 
-main()
+def limit(m, s, ok, r, n=25):
+    for t in np.arange(0.5, 0.995, 0.01):
+        k = m & ok & (s >= t)
+        if k.sum() >= n and r[k].mean() >= 0.9:
+            return round(float(t), 2)
+    return None
+
+
+# new crops have clean validation photos of their own
+lv = logits(net, val)
+vc = CROP[y[val]]
+# For the older crops validation is used up, so the field test is cut in two: each half is judged by limits chosen on the other.
+fold = np.random.default_rng(0).integers(0, 2, len(test))
+a = np.zeros(len(test), int)
+s = np.zeros(len(test))
+ok = np.zeros(len(test), bool)
+giv = np.zeros(len(test), bool)
+lims = []
+
+
+def judge(T, m):
+    p = (lt / T).softmax(1).numpy()
+    x = known(p[m], yt[m])
+    return x
+
+
+for f in (0, 1):
+    c = (fold != f) & old_
+    T = fit(lt[torch.from_numpy(c)], yt[c])
+    A, S, O = judge(T, np.ones(len(test), bool))
+    t = limit(c, S, O, A == yt)
+    m = fold == f
+    a[m], s[m], ok[m] = A[m], S[m], O[m]
+    lims.append((T, t))
+    giv[m] = (O & L & (S >= (t or 2)))[m]
+T = fit(lt[torch.from_numpy(old_)], yt[old_])
+A, S, O = judge(T, np.ones(len(test), bool))
+one = limit(old_, S, O, A == yt)
+print("folds", lims, "final", T, one)
+pv = (lv / T).softmax(1).numpy()
+av, sv, ov = known(pv, y[val])
+sure = {c: limit(vc == c, sv, ov, av == y[val]) for c in CROPS[:3]}
+sure.update({c: one for c in CROPS[3:]})
+sure["paddy"] = None
+for c in CROPS[:3]:
+    m = tc == c
+    a[m], s[m], ok[m] = A[m], S[m], O[m]
+    giv[m] = (O & (S >= (sure[c] or 2)))[m]
+r = a == yt
+anyr = (lt / T).softmax(1).numpy().argmax(1) == yt
+
+
+def row(m):
+    return dict(
+        photos=int(m.sum()),
+        right=round(r[m].mean() * 100, 1),
+        any=round(anyr[m].mean() * 100, 1),
+        sure_photos=int((giv & m).sum()),
+        sure_right=round(r[giv & m].mean() * 100, 1) if (giv & m).any() else None,
+    )
+
+
+R = {
+    "temperature": round(T, 2),
+    "sure": sure,
+    "tests": {"lab": row((ts == "lab") & L), "plantdoc": row((ts == "plantdoc") & L), "fieldpv": row((ts == "fieldpv") & L)},
+    "crops": {},
+}
+for c in CROPS:
+    R["crops"][c] = row((tc == c) & (fl | np.isin(ts, ["wheat", "cotton", "rice"])))
+print(json.dumps(R))
+json.dump(R, open("results2.json", "w"), indent=1)
+np.savez("/tmp/ev2.npz", a=a, y=yt, src=ts)
+# the first model on the very same photos
+if len(sys.argv) > 2:
+    n1 = make(28).eval()
+    n1.load_state_dict(torch.load("ema_v1.pt", weights_only=True))
+    m = fl & L
+    l1 = logits(n1, test[m]).softmax(1).numpy()
+    OC = np.array([cr(c) for c in OLD])
+    yy = [OLD.index(CL[k]) for k in yt[m]]
+    h = np.array([np.where(OC == OC[k], q, 0).argmax() == k for q, k in zip(l1, yy)])
+    for sname in ("plantdoc", "fieldpv"):
+        print(
+            "v1", sname, round(h[ts[m] == sname].mean() * 100, 1), {c: round(h[(tc[m] == c) & (ts[m] == sname)].mean() * 100, 1) for c in CROPS[3:]}
+        )
