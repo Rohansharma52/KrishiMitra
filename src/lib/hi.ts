@@ -212,4 +212,5 @@ export const hi: Record<string, string> = {
   "Questions about your details": "अपनी जानकारी के बारे में सवाल",
   "Krishi Mitra is made by Rohan Sharma, a student in India. Write to him from the feedback page.": "कृषि मित्र भारत के एक छात्र रोहन शर्मा ने बनाया है। राय वाले पेज से उन्हें लिखें।",
   "Last changed on 28 December 2026": "आखिरी बदलाव 28 दिसंबर 2026",
+  "Your phone or computer did not give its location. Turn on Location in its settings and try again, or choose your district.": "आपके फोन या कंप्यूटर ने लोकेशन नहीं दी। उसकी सेटिंग में लोकेशन चालू करके फिर कोशिश करें, या अपना जिला चुनें।",
 };

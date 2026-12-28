@@ -76,6 +76,15 @@ test("a named crop is checked on the phone, even when the AI limit is used up", 
   expect(asked).toBe(0);
 });
 
+test("live location works while the district service is down", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 28.67, longitude: 77.45 });
+  await page.route("**/api.bigdatacloud.net/**", (route) => route.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Use my live location" }).click();
+  await expect(page.getByText("Ghaziabad").first()).toBeVisible();
+});
+
 test("a farmer can say that an answer was wrong", async ({ page }) => {
   await page.goto("/feedback");
   await page.getByText("A wrong or hard word").click();

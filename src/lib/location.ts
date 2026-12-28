@@ -26,14 +26,35 @@ export function readPlace(result: ReverseResult, lat: number, lon: number): Plac
   return { state: match.state, district: match.name, lat, lon };
 }
 
-const position = () =>
-  new Promise<GeolocationPosition>((resolve, reject) => {
-    if (!navigator.geolocation) reject(new Error("This phone cannot share its location. Choose your district from the list."));
-    else navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 15_000, maximumAge: 5 * 60_000 });
-  }).catch((error: GeolocationPositionError | Error) => {
-    if (error instanceof Error) throw error;
-    throw new Error(error.code === 1 ? "Location is blocked. Allow it in the browser, or choose your district." : "Your location could not be found. Choose your district from the list.");
-  });
+const NOT_SHARED = "Your phone or computer did not give its location. Turn on Location in its settings and try again, or choose your district.";
+const FAR_KM = 150;
+
+/** Used when the reverse geocoder does not answer: the district whose centre is closest. */
+export function nearestPlace(lat: number, lon: number): Place | null {
+  let best: Place | null = null;
+  let least = FAR_KM;
+  for (const state of ALL_STATES) {
+    for (const district of DISTRICTS[state]) {
+      const km = 111 * Math.hypot(district.lat - lat, (district.lon - lon) * Math.cos((lat * Math.PI) / 180));
+      if (km < least) { least = km; best = { state, district: district.name, lat, lon }; }
+    }
+  }
+  return best;
+}
+
+const ask = (options: PositionOptions) => new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, options));
+
+/** Tries the quick way first (Wi-Fi and towers), then GPS. */
+async function position(): Promise<GeolocationPosition> {
+  if (!navigator.geolocation) throw new Error("This phone cannot share its location. Choose your district from the list.");
+  const explain = (error: GeolocationPositionError) => new Error(error.code === 1 ? "Location is blocked. Allow it in the browser, or choose your district." : NOT_SHARED);
+  try {
+    return await ask({ enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60_000 });
+  } catch (first) {
+    if ((first as GeolocationPositionError).code === 1) throw explain(first as GeolocationPositionError);
+  }
+  return ask({ enableHighAccuracy: true, timeout: 20_000, maximumAge: 60 * 60_000 }).catch((error: GeolocationPositionError) => { throw explain(error); });
+}
 
 /** The farmer's real position, rounded to about a kilometre before it leaves the phone. */
 export async function currentPlace(): Promise<Place> {
@@ -41,11 +62,12 @@ export async function currentPlace(): Promise<Place> {
   const lat = Number(coords.latitude.toFixed(2));
   const lon = Number(coords.longitude.toFixed(2));
   const query = new URLSearchParams({ latitude: String(lat), longitude: String(lon), localityLanguage: "en" });
-  const result: ReverseResult = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${query}`, { signal: AbortSignal.timeout(12_000) })
-    .then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
-    .catch(() => { throw new Error("Your location could not be found. Choose your district from the list."); });
-  const place = readPlace(result, lat, lon);
-  if (!place) throw new Error(result.countryCode && result.countryCode !== "IN" ? "Krishi Mitra works for places in India. Choose a district from the list." : "Your location could not be found. Choose your district from the list.");
+  const result: ReverseResult | null = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${query}`, { signal: AbortSignal.timeout(8_000) })
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null);
+  if (result?.countryCode && result.countryCode !== "IN") throw new Error("Krishi Mitra works for places in India. Choose a district from the list.");
+  const place = (result && readPlace(result, lat, lon)) ?? nearestPlace(lat, lon);
+  if (!place) throw new Error("Your location could not be found. Choose your district from the list.");
   return place;
 }
 
