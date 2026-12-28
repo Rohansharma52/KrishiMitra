@@ -33,6 +33,7 @@ export function Scene({ name, input, still, className = "" }: { name: SceneName;
     let draw: ReturnType<SceneFactory> | undefined;
     let w = 0; let h = 0; let time = 0; let last = 0; let request = 0; let slow = 0;
     let visible = false;
+    let near = false;
     let px = 0; let py = 0; let targetX = 0; let targetY = 0;
 
     const paint = () => {
@@ -50,8 +51,8 @@ export function Scene({ name, input, still, className = "" }: { name: SceneName;
       if (!width || !height || (Math.abs(width - w) < 1 && Math.abs(height - h) < 1)) return;
       w = width; h = height;
       size();
-      draw = SCENES[name](w, h);
-      paint();
+      // Preparing a scene is the slow part, so one that nobody has reached yet is not built.
+      if (near) { draw = SCENES[name](w, h); paint(); } else draw = undefined;
     };
     const tick = (now: number) => {
       request = requestAnimationFrame(tick);
@@ -76,15 +77,23 @@ export function Scene({ name, input, still, className = "" }: { name: SceneName;
       targetX = ((event.clientX - box.left) / box.width) * 2 - 1;
       targetY = ((event.clientY - box.top) / box.height) * 2 - 1;
     };
+    const close = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      close.disconnect();
+      near = true;
+      if (w && h && !draw) { draw = SCENES[name](w, h); paint(); }
+    }, { rootMargin: "300px" });
     const seen = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); });
     const sized = new ResizeObserver(resize);
     resize();
+    close.observe(canvas);
     seen.observe(canvas);
     sized.observe(canvas);
     document.addEventListener("visibilitychange", update);
     if (!still) addEventListener("pointermove", move, { passive: true });
     return () => {
       cancelAnimationFrame(request);
+      close.disconnect();
       seen.disconnect();
       sized.disconnect();
       document.removeEventListener("visibilitychange", update);

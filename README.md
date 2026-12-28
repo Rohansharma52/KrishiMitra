@@ -4,6 +4,8 @@ A web app that tells an Indian farmer what the field needs today: whether to irr
 
 Live: https://sahayak-ai-sandy.vercel.app
 
+![Home, mandi prices, registration and schemes on a phone](docs/screens.jpg)
+
 ## What it does
 
 | Page | Where the answer comes from |
@@ -11,7 +13,7 @@ Live: https://sahayak-ai-sandy.vercel.app
 | Live location | The phone's position, rounded to about 1 km, matched to a district by BigDataCloud |
 | Today, My farm | FAO-56 daily soil water balance using reference evapotranspiration and rain from Open-Meteo |
 | Mandi | Daily reports from data.gov.in, compared with the government support price (MSP) |
-| Weather | Open-Meteo forecast. Warnings and the spraying window are computed from it |
+| Weather | Open-Meteo forecast, asked by the phone, or by our server when that fails. Warnings and the spraying window are computed from it |
 | Check crop | [Our own model](ml/README.md), running on the phone, for six crops. Gemini when it is not sure and for other crops |
 | Ask | Gemini, with the farm, crop stage and forecast as context |
 | Schemes | A checked list of central schemes, plus the government's own list for each state |
@@ -69,6 +71,7 @@ No setup is needed for weather, mandi prices, the farm plan or sign-in: developm
 
 ```bash
 npm test        # unit and API tests, with a real embedded Postgres
+npm run test:e2e   # sign-in, registration, leaf check, accessibility, in a real browser
 npm run lint
 npm run build   # type-check and bundle
 ```

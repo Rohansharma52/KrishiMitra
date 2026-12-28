@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Shell } from "@/components/Shell";
@@ -30,35 +30,46 @@ const queryClient = new QueryClient({
   },
 });
 
+function Layout() {
+  return (
+    <>
+      <Shell>
+        <ErrorBoundary>
+          {/* The fallback fills the screen so that the footer does not jump when a page arrives. */}
+          <Suspense fallback={<div className="min-h-screen pt-28"><Loading /></div>}><Outlet /></Suspense>
+        </ErrorBoundary>
+      </Shell>
+      <Toaster position="top-center" toastOptions={{ className: "!font-sans !text-base" }} />
+    </>
+  );
+}
+
+// A data router, because page transitions only run with one.
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { path: "/", element: <Home /> },
+      { path: "/ask", element: <Ask /> },
+      { path: "/scan", element: <Scan /> },
+      { path: "/mandi", element: <Mandi /> },
+      { path: "/farm", element: <FarmPage /> },
+      { path: "/weather", element: <WeatherPage /> },
+      { path: "/schemes", element: <Schemes /> },
+      { path: "/calendar", element: <Calendar /> },
+      { path: "/account", element: <Account /> },
+      { path: "/sign-in", element: <SignIn /> },
+      { path: "/register", element: <Register /> },
+      { path: "/login", element: <Navigate to="/sign-in" replace /> },
+      { path: "*", element: <NotFound /> },
+    ],
+  },
+]);
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AppProvider>
-        <BrowserRouter>
-          <Shell>
-            <ErrorBoundary>
-              <Suspense fallback={<Loading />}>
-                <Routes>
-                  <Route path="/" element={<Home />} />
-                  <Route path="/ask" element={<Ask />} />
-                  <Route path="/scan" element={<Scan />} />
-                  <Route path="/mandi" element={<Mandi />} />
-                  <Route path="/farm" element={<FarmPage />} />
-                  <Route path="/weather" element={<WeatherPage />} />
-                  <Route path="/schemes" element={<Schemes />} />
-                  <Route path="/calendar" element={<Calendar />} />
-                  <Route path="/account" element={<Account />} />
-                  <Route path="/sign-in" element={<SignIn />} />
-                  <Route path="/register" element={<Register />} />
-                  <Route path="/login" element={<Navigate to="/sign-in" replace />} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </Suspense>
-            </ErrorBoundary>
-          </Shell>
-          <Toaster position="top-center" toastOptions={{ className: "!font-sans !text-base" }} />
-        </BrowserRouter>
-      </AppProvider>
+      <AppProvider><RouterProvider router={router} /></AppProvider>
     </QueryClientProvider>
   );
 }

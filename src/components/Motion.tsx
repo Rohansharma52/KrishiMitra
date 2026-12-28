@@ -9,9 +9,10 @@ export function Words({ text }: { text: string }) {
 /** Counts up to a number the first time it is seen. Screen readers get the final number only. */
 export function Count({ value, format = String }: { value: number; format?: (value: number) => string }) {
   const { still } = useApp();
-  const [shown, setShown] = useState(still ? value : 0);
+  const [shown, setShown] = useState(value);
   const element = useRef<HTMLSpanElement>(null);
   const from = useRef(0);
+  // The true number stands there until the count begins, so it is never wrong in a print or a picture.
   useEffect(() => {
     if (still) { setShown(value); return; }
     let request = 0;

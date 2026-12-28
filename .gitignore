@@ -28,3 +28,5 @@ dist-ssr
 .env.local
 .env.production
 __pycache__
+test-results
+playwright-report
