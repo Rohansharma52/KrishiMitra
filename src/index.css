@@ -1,172 +1,64 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  /* Mustard flower, indigo dye, field green, vermilion and canal water. */
   :root {
-    --background: 120 20% 99%;
-    --foreground: 150 30% 12%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 150 30% 12%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 150 30% 12%;
-
-    --primary: 142 52% 36%;
-    --primary-foreground: 0 0% 100%;
-
-    --primary-light: 142 45% 92%;
-    --primary-dark: 142 55% 24%;
-
-    --secondary: 120 20% 96%;
-    --secondary-foreground: 150 30% 12%;
-
-    --muted: 120 15% 95%;
-    --muted-foreground: 150 10% 45%;
-
-    --accent: 200 80% 55%;
-    --accent-foreground: 0 0% 100%;
-
-    --accent-light: 200 70% 94%;
-
-    --warm: 38 92% 50%;
-    --warm-light: 38 90% 94%;
-
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 120 15% 90%;
-    --input: 120 15% 90%;
-    --ring: 142 52% 36%;
-
-    --radius: 0.75rem;
-
-    --shadow-soft: 0 2px 16px -2px hsl(142 30% 30% / 0.08);
-    --shadow-card: 0 4px 24px -4px hsl(142 30% 30% / 0.12);
-    --shadow-elevated: 0 12px 40px -8px hsl(142 30% 30% / 0.18);
-    --shadow-glow: 0 0 30px -5px hsl(142 52% 36% / 0.25);
-
-    --gradient-hero: linear-gradient(135deg, hsl(142 52% 36%), hsl(142 55% 24%));
-    --gradient-accent: linear-gradient(135deg, hsl(142 52% 36%), hsl(200 80% 55%));
-    --gradient-warm: linear-gradient(135deg, hsl(38 92% 50%), hsl(28 90% 55%));
-    --gradient-earth: linear-gradient(180deg, hsl(120 20% 99%) 0%, hsl(142 45% 92%) 100%);
-
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --paper: 244 247 240;
+    --surface: 255 255 255;
+    --sunk: 232 238 226;
+    --ink: 24 32 68;
+    --soft: 84 93 124;
+    --line: 208 217 201;
+    --sarson: 250 190 14;
+    --on-sarson: 24 32 68;
+    --neel: 38 52 128;
+    --on-neel: 255 255 255;
+    --khet: 33 112 55;
+    --laal: 184 41 34;
+    --paani: 32 108 186;
+    color-scheme: light;
   }
+  .dark {
+    --paper: 16 21 43;
+    --surface: 26 33 62;
+    --sunk: 35 43 77;
+    --ink: 238 241 250;
+    --soft: 172 181 209;
+    --line: 57 67 107;
+    --sarson: 244 184 20;
+    --neel: 160 176 255;
+    --on-neel: 16 21 43;
+    --khet: 117 205 137;
+    --laal: 255 139 128;
+    --paani: 118 186 255;
+    color-scheme: dark;
+  }
+  * { @apply border-line; }
+  body { @apply bg-paper font-sans text-base text-ink antialiased; }
+  h1, h2, h3 { @apply font-display font-bold; text-wrap: balance; }
+  h1 { @apply text-2xl; }
+  h2 { @apply text-xl; }
+  h3 { @apply text-lg; }
+  a, button, input, select, textarea, summary { @apply outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-neel; }
+  button:not(:disabled), summary, label:has(input) { cursor: pointer; }
 }
 
-@layer base {
-  * {
-    @apply border-border;
-  }
-
-  body {
-    @apply bg-background text-foreground antialiased;
-    font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
-  }
+@layer components {
+  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded px-5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply bg-neel text-on-neel hover:bg-neel/90; }
+  .btn-plain { @apply border-2 border-line bg-surface hover:border-neel; }
+  .btn-quiet { @apply px-3 text-neel hover:bg-sunk; }
+  .field { @apply min-h-[48px] w-full rounded border-2 border-line bg-surface px-3 text-ink placeholder:text-soft hover:border-soft focus:border-neel; }
+  .panel { @apply rounded border border-line bg-surface; }
+  .link { @apply font-semibold text-neel underline decoration-2 underline-offset-4 hover:decoration-sarson; }
 }
 
-@layer utilities {
-  .text-gradient-primary {
-    @apply bg-clip-text text-transparent;
-    background-image: var(--gradient-hero);
-  }
-
-  .text-gradient-accent {
-    @apply bg-clip-text text-transparent;
-    background-image: var(--gradient-accent);
-  }
-
-  .bg-gradient-hero {
-    background-image: var(--gradient-hero);
-  }
-
-  .bg-gradient-accent {
-    background-image: var(--gradient-accent);
-  }
-
-  .bg-gradient-earth {
-    background-image: var(--gradient-earth);
-  }
-
-  .shadow-soft {
-    box-shadow: var(--shadow-soft);
-  }
-
-  .shadow-card {
-    box-shadow: var(--shadow-card);
-  }
-
-  .shadow-elevated {
-    box-shadow: var(--shadow-elevated);
-  }
-
-  .shadow-glow {
-    box-shadow: var(--shadow-glow);
-  }
-
-  .glass {
-    background: hsl(0 0% 100% / 0.7);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-
-  .glass-strong {
-    background: hsl(0 0% 100% / 0.85);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-  }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
-
-@keyframes pulse-ring {
-  0% {
-    transform: scale(1);
-    opacity: 0.6;
-  }
-  100% {
-    transform: scale(1.8);
-    opacity: 0;
-  }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-@keyframes count-up {
-  0% { opacity: 0; transform: translateY(20px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-
-.animate-pulse-ring {
-  animation: pulse-ring 1.5s ease-out infinite;
-}
-
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
-.animate-shimmer {
-  background-size: 200% 100%;
-  animation: shimmer 3s ease-in-out infinite;
+@media print {
+  .no-print { display: none !important; }
+  :root, .dark { --paper: 255 255 255; --surface: 255 255 255; --ink: 0 0 0; --soft: 60 60 60; }
 }

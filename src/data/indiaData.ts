@@ -1,3 +1,5 @@
+import { DISTRICTS_HI } from "@/data/districtsHi";
+
 // All Indian States and their major districts
 export const INDIA_STATES: Record<string, string[]> = {
   "Andhra Pradesh": ["Visakhapatnam","Vijayawada","Guntur","Nellore","Kurnool","Kadapa","Tirupati","Anantapur","Eluru","Rajahmundry","Srikakulam","Vizianagaram","Ongole","Chittoor","Krishna","West Godavari","East Godavari"],
@@ -82,10 +84,5 @@ export const STATE_NAMES_HI: Record<string, string> = {
   "Lakshadweep": "लक्षद्वीप",
 };
 
-// Get state display name based on language
-export function getStateName(state: string, lang: string): string {
-  if (lang === "hi" || lang === "mr" || lang === "pa") {
-    return STATE_NAMES_HI[state] ?? state;
-  }
-  return state;
-}
+/** A state or district name as shown on screen. */
+export const placeName = (name: string, lang: string) => (lang === "hi" ? STATE_NAMES_HI[name] ?? DISTRICTS_HI[name] ?? name : name);

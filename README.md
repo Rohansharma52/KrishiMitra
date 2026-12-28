@@ -1,47 +1,75 @@
-# Krishi Mitra 🌾 — multilingual farming assistant for Indian farmers
+# कृषि मित्र (Krishi Mitra)
 
-**Live:** https://sahayak-ai-sandy.vercel.app
+A web app that tells an Indian farmer what the field needs today: whether to irrigate and how much, what the mandi is paying, what the weather will do, and what may be wrong with a plant. It works in Hindi, English, Marathi, Punjabi, Bengali, Telugu, Tamil and Kannada.
 
-A web app (PWA) where a farmer can ask farming questions in their own language, check live mandi prices, see the weather, get crop advisory and a crop calendar, and find government schemes they may be eligible for.
+Live: https://sahayak-ai-sandy.vercel.app
 
-## Features
+## What it does
 
-| Feature | How it works |
-|---|---|
-| **AI farming assistant (8 languages)** | Chat in Hindi, English, Tamil, Marathi, Telugu, Kannada, Bengali or Punjabi. Answers come from Google Gemini through a serverless proxy (`api/gemini.ts`) that keeps the API key on the server, rotates between several keys when one hits its quota, and rate-limits each IP to 20 requests/min. |
-| **Scheme finder** | After the conversation, the model is asked to return strict JSON (scheme name, benefit, reason, steps, documents); the app parses it and only shows a result when a real scheme is identified (`src/services/geminiService.ts`). |
-| **Live mandi prices** | Pulls real market prices from the data.gov.in API, caches them for 5 minutes in localStorage, falls back to the last real data when the API is down, and only then to official MSP reference data — clearly labelled, never invented prices (`src/services/marketService.ts`). |
-| **Phone OTP login** | Serverless function (`api/send-otp.ts`) sends a 6-digit OTP by SMS through Fast2SMS; OTPs expire after 5 minutes, allow 5 attempts, and a random session token is issued on success. |
-| **Voice + translation** | Text-to-speech with Amazon Polly and translation with Amazon Translate. |
-| **More pages** | Weather, crop disease check, crop advisory, crop calendar, smart farm, state/district picker, PDF export (jsPDF). |
+| Page | Where the answer comes from |
+| --- | --- |
+| Today, My farm | FAO-56 daily soil water balance using reference evapotranspiration and rain from Open-Meteo |
+| Mandi | Daily reports from data.gov.in, compared with the government support price (MSP) |
+| Weather | Open-Meteo forecast. Warnings and the spraying window are computed from it |
+| Ask, Check crop | Gemini, with the farm, crop stage and forecast as context |
+| Schemes | A checked list of central schemes, plus a state search that must cite its sources |
+| Sign in | One-time code by email or SMS |
 
-## Tech stack
-
-React 18 · TypeScript · Vite · Tailwind + shadcn/ui · TanStack Query · Vercel serverless functions · Google Gemini · AWS Polly, Translate, Cognito SDK · Fast2SMS · data.gov.in API · Vitest + Playwright
+When a source is down, the page says so. It never fills the gap with sample data.
 
 ## Architecture
 
-```
-Browser (React PWA)
-   ├── /api/gemini     → Vercel function → Gemini (key rotation + rate limit)
-   ├── /api/send-otp   → Vercel function → Fast2SMS (OTP)
-   ├── data.gov.in     → live mandi prices (cached, MSP fallback)
-   └── AWS SDK         → Polly (speech), Translate
+```mermaid
+flowchart LR
+  B[React app] -->|forecast, geocoding| O[Open-Meteo]
+  B -->|/api, same origin| V[Vercel functions]
+  V --> P[(Postgres)]
+  V --> G[Gemini]
+  V --> D[data.gov.in]
+  V --> M[SMTP / Fast2SMS]
 ```
 
-## Run locally
+- `src/lib` holds the domain logic as plain functions: irrigation, mandi grouping, weather warnings.
+- `api` holds the serverless functions. `api/_lib` is shared code and is not exposed.
+- `server/devApi.ts` serves the same functions during `npm run dev`.
+
+### Decisions
+
+- **Works without an account.** The farm lives on the device. Signing in uploads it and brings it to other devices.
+- **Sign-in codes** are stored hashed, expire in 5 minutes, allow 5 attempts, work once, and are limited per address and per IP. Sessions are signed, HTTP-only cookies.
+- **Keys stay on the server.** The browser never receives one.
+- **AI output is checked** against a schema before it is shown. Scheme results without a source are rejected, and only government links are kept.
+- **Model names are configurable**, because Google retires them. Several are tried in order.
+
+## Run it
+
+Needs Node 20 or later.
 
 ```bash
 npm install
-cp .env.example .env   # add your Gemini, AWS and Fast2SMS keys
 npm run dev
 ```
 
-## How it was built
+No setup is needed for weather, mandi prices, the farm plan or sign-in: development uses an embedded Postgres and shows the code on screen. Add `GEMINI_API_KEY` to `.env.local` for the AI pages. All variables are described in [.env.example](.env.example).
 
-Team project. The first version of the UI was scaffolded with **Lovable** (an AI app builder) — those commits are visible in the history. Later work added the Gemini proxy with key rotation and rate limiting, the AWS integrations, OTP login, live mandi data with caching and fallbacks, the 2.0 feature pages and the Vercel deployment.
+```bash
+npm test        # unit and API tests, with a real embedded Postgres
+npm run lint
+npm run build   # type-check and bundle
+```
 
-## Known limitations
+## Deploy on Vercel
 
-- OTPs and rate-limit counters are kept in memory, so they reset when the serverless function cold-starts; production would need Redis or a database.
-- Advice comes from a general-purpose LLM and is not verified by agronomists.
+1. Import the repository.
+2. Add a Postgres database (for example Neon) so that `DATABASE_URL` is set. Tables are created on first use.
+3. Set `GEMINI_API_KEY`, and `SMTP_USER` with `SMTP_PASS` for email codes.
+4. Redeploy and open `/api/health` to see which services are configured.
+
+## Limits
+
+- The irrigation plan is an estimate from district weather, not a field sensor. It assumes the soil was full after the last irrigation.
+- A photo cannot confirm a plant disease. The app says so and points to the Krishi Vigyan Kendra.
+- Mandi coverage depends on which markets reported that day.
+- Support prices and scheme rules are kept in `src/data` and need an update when the government changes them.
+- Languages other than Hindi and English are translated by AI on first use, so they need `GEMINI_API_KEY`.
+- The per-minute request limit is kept in each function's memory. The limits on sign-in codes are in the database.

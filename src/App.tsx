@@ -1,63 +1,62 @@
-import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
-import { ThemeProvider } from "next-themes";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider, useAuth } from "@/context/AuthContext";
-import { ChatProvider } from "@/context/ChatContext";
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Toaster } from "sonner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import Navbar from "@/components/Navbar";
-import LandingPage, { type AppLang } from "./pages/Index";
-import LoginPage from "./pages/LoginPage";
-import ChatPage from "./pages/ChatPage";
-import ResultPage from "./pages/ResultPage";
-import NotFound from "./pages/NotFound";
+import { Shell } from "@/components/Shell";
+import { Loading } from "@/components/ui";
+import { RequestError } from "@/lib/api";
+import Home from "@/pages/Home";
+import { AppProvider } from "@/state/app";
 
-const queryClient = new QueryClient();
+const Ask = lazy(() => import("@/pages/Ask"));
+const Scan = lazy(() => import("@/pages/Scan"));
+const Mandi = lazy(() => import("@/pages/Mandi"));
+const FarmPage = lazy(() => import("@/pages/Farm"));
+const WeatherPage = lazy(() => import("@/pages/Weather"));
+const Schemes = lazy(() => import("@/pages/Schemes"));
+const Calendar = lazy(() => import("@/pages/Calendar"));
+const Account = lazy(() => import("@/pages/Account"));
+const SignIn = lazy(() => import("@/pages/SignIn"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { authenticated, loading } = useAuth();
-  if (loading) return null;
-  return authenticated ? <>{children}</> : <Navigate to="/login" replace />;
-}
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: (count, error) => count < 2 && !(error instanceof RequestError && error.status >= 400 && error.status < 500),
+    },
+  },
+});
 
-function AppRoutes() {
-  const [lang, setLang] = useState<AppLang>("hi");
-  const [activeNav, setActiveNav] = useState("home");
-
+export default function App() {
   return (
-    <>
-      <Navbar lang={lang} onSetLang={setLang} />
-      <Routes>
-        <Route path="/" element={<ProtectedRoute><LandingPage lang={lang} activeNav={activeNav} onNavChange={setActiveNav} /></ProtectedRoute>} />
-        <Route path="/login" element={<LoginPage lang={lang} />} />
-        <Route path="/chat" element={<ProtectedRoute><ChatPage lang={lang} /></ProtectedRoute>} />
-        <Route path="/app" element={<ProtectedRoute><ChatPage lang={lang} /></ProtectedRoute>} />
-        <Route path="/result" element={<ProtectedRoute><ResultPage /></ProtectedRoute>} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </>
+    <QueryClientProvider client={queryClient}>
+      <AppProvider>
+        <BrowserRouter>
+          <Shell>
+            <ErrorBoundary>
+              <Suspense fallback={<Loading />}>
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/ask" element={<Ask />} />
+                  <Route path="/scan" element={<Scan />} />
+                  <Route path="/mandi" element={<Mandi />} />
+                  <Route path="/farm" element={<FarmPage />} />
+                  <Route path="/weather" element={<WeatherPage />} />
+                  <Route path="/schemes" element={<Schemes />} />
+                  <Route path="/calendar" element={<Calendar />} />
+                  <Route path="/account" element={<Account />} />
+                  <Route path="/sign-in" element={<SignIn />} />
+                  <Route path="/login" element={<Navigate to="/sign-in" replace />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </Suspense>
+            </ErrorBoundary>
+          </Shell>
+          <Toaster position="top-center" toastOptions={{ className: "!font-sans !text-base" }} />
+        </BrowserRouter>
+      </AppProvider>
+    </QueryClientProvider>
   );
 }
-
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
-      <TooltipProvider>
-        <Sonner />
-        <AuthProvider>
-          <ChatProvider>
-            <BrowserRouter>
-              <ErrorBoundary>
-                <AppRoutes />
-              </ErrorBoundary>
-            </BrowserRouter>
-          </ChatProvider>
-        </AuthProvider>
-      </TooltipProvider>
-    </ThemeProvider>
-  </QueryClientProvider>
-);
-
-export default App;
